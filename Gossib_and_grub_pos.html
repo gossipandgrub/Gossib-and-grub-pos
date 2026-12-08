@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0b08" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gossip & Grub" />
+  <title>Gossip & Grub — POS, CRM Loyalty, Voice & Accounts</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Firebase Realtime Database SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Playfair Display', 'serif'] },
+          colors: {
+            brand: { dark: '#0c0a08', card: '#16130f', surface: '#1f1b15', border: '#332b1e', gold: '#f5b82e', cream: '#fdf6e7' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #0c0a08; color: #fdf6e7; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #120f0c; }
+    ::-webkit-scrollbar-thumb { background: #3d3322; border-radius: 9999px; }
+    .gold-gradient { background: linear-gradient(135deg, #f5b82e 0%, #d49415 100%); }
+    .gold-text-gradient { background: linear-gradient(135deg, #ffe082 0%, #f5b82e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area { position: fixed !important; left: 0 !important; top: 0 !important; width: 100% !important; background: #fff !important; color: #000 !important; padding: 4mm !important; margin: 0 !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-brand-dark text-brand-cream selection:bg-brand-gold selection:text-black">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 bg-brand-card/95 backdrop-blur-md border-b border-brand-border px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full gold-gradient flex items-center justify-center text-black shadow-lg shrink-0">
+        <i class="fa-solid fa-utensils text-lg"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-wide gold-text-gradient leading-tight">Gossip &amp; Grub</h1>
+          <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Pure Veg</span>
+        </div>
+        <p class="text-[11px] text-stone-400 leading-tight">Good Food • Great Vibes • Shahdara</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div id="cloud-sync-badge" onclick="forcePushToCloud()" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-brand-surface border border-amber-500/40 text-[11px] font-bold text-amber-300">
+        <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="cloud-sync-text">Connecting...</span>
+      </div>
+      <button id="btn-install-app" onclick="handleInstallClick()" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-surface border border-brand-gold/40 text-brand-gold text-xs font-semibold">
+        <i class="fa-solid fa-mobile-screen-button"></i><span>Install App</span>
+      </button>
+      <div onclick="switchTab('dashboard')" class="cursor-pointer px-3 py-1.5 rounded-xl bg-brand-surface border border-brand-border text-right">
+        <div class="text-[10px] uppercase text-stone-400">Today Sales</div>
+        <div id="header-today-sales" class="text-xs sm:text-sm font-extrabold text-brand-gold">₹0</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="sticky top-[61px] z-30 bg-brand-dark/95 backdrop-blur border-b border-brand-border px-2 sm:px-6 py-2 overflow-x-auto no-scrollbar">
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-max">
+      <button data-tab="pos" onclick="switchTab('pos')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-cash-register"></i><span>POS Billing</span></button>
+      <button data-tab="crm" onclick="switchTab('crm')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-crown text-amber-400"></i><span>Customers &amp; Loyalty</span></button>
+      <button data-tab="bills" onclick="switchTab('bills')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-receipt"></i><span>Bills &amp; Reports</span></button>
+      <button data-tab="expenses" onclick="switchTab('expenses')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-wallet"></i><span>Expenses</span></button>
+      <button data-tab="staff" onclick="switchTab('staff')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-users-gear"></i><span>Staff &amp; Payroll</span></button>
+      <button data-tab="production" onclick="switchTab('production')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-fire-burner"></i><span>Daily Production</span></button>
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></button>
+      <button data-tab="menu-mgr" onclick="switchTab('menu-mgr')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-images"></i><span>Menu &amp; Photos</span></button>
+      <button data-tab="sync" onclick="switchTab('sync')" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-share-nodes"></i><span>Sync &amp; Install</span></button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 w-full max-w-[1600px] mx-auto p-3 sm:p-5 pb-24 lg:pb-6">
+
+    <!-- TAB 1: POS BILLING -->
+    <section id="tab-pos" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-8 flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+            <input type="text" id="pos-search" oninput="renderPosMenu()" placeholder="Search Momos, Noodles, Combo, Burger, Pizza..." class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-brand-card border border-brand-border text-sm text-brand-cream focus:outline-none focus:border-brand-gold" />
+            <button onclick="document.getElementById('pos-search').value=''; renderPosMenu();" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 text-xs"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-voice-order" onclick="startVoiceBilling()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-300 text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-microphone"></i><span id="voice-btn-label">Voice Order</span>
+            </button>
+            <button onclick="openCustomItemModal()" class="px-3.5 py-2.5 rounded-xl bg-brand-surface border border-brand-gold/40 text-brand-gold text-xs font-bold whitespace-nowrap flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Custom / MRP
+            </button>
+          </div>
+        </div>
+
+        <div id="voice-transcript-bar" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl px-3.5 py-2 text-xs flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span id="voice-transcript-text" class="font-semibold">Listening... Speak like "2 Paneer Momo full, 1 Cold Coffee"</span>
+          </div>
+          <button onclick="stopVoiceBilling()" class="text-stone-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div id="pos-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="pos-menu-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"></div>
+      </div>
+
+      <!-- Cart & Loyalty Checkout -->
+      <div id="pos-cart-panel" class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-3.5 sm:p-4 lg:sticky lg:top-[126px] flex flex-col gap-3 shadow-2xl">
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase text-amber-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-pause-circle"></i> Held Tables (Live)
+              <span id="held-orders-count" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-extrabold">0</span>
+            </span>
+            <span id="active-held-tag" class="hidden text-[10px] font-bold px-2 py-0.5 rounded bg-brand-gold text-black">Editing Held</span>
+          </div>
+          <div id="held-orders-list" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-brand-border pb-2">
+          <div class="flex items-center gap-2">
+            <h2 class="font-bold text-base text-brand-cream">Current Order</h2>
+            <span id="cart-count-badge" class="px-2 py-0.5 rounded-full bg-brand-gold/20 text-brand-gold text-xs font-extrabold">0</span>
+          </div>
+          <button onclick="clearCart()" class="text-xs text-rose-400 font-semibold px-2 py-1 rounded-lg hover:bg-rose-500/10"><i class="fa-solid fa-trash-can"></i> Clear</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 bg-brand-dark p-1 rounded-xl border border-brand-border">
+            <button id="btn-type-dinein" onclick="setOrderType('Dine-in')" class="py-1.5 rounded-lg text-xs font-bold bg-brand-gold text-black">Dine-in</button>
+            <button id="btn-type-takeaway" onclick="setOrderType('Takeaway')" class="py-1.5 rounded-lg text-xs font-bold text-stone-400">Takeaway</button>
+          </div>
+          <input type="text" id="order-table-token" placeholder="Table # (e.g. T-2)" class="w-full px-3 py-1.5 rounded-xl bg-brand-dark border border-brand-border text-xs font-semibold text-brand-cream" />
+        </div>
+
+        <!-- CRM Customer Mobile & Loyalty -->
+        <div class="bg-brand-dark/90 border border-brand-gold/30 rounded-xl p-2.5 flex flex-col gap-2">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="tel" id="order-customer-phone" maxlength="10" oninput="handleCustomerPhoneLookup()" placeholder="Customer Mobile (CRM)" class="w-full px-3 py-1.5 rounded-lg bg-brand-card border border-brand-border text-xs font-bold text-brand-gold focus:outline-none focus:border-brand-gold" />
+            <input type="text" id="order-customer-name" placeholder="Customer Name" class="px-3 py-1.5 rounded-lg bg-brand-card border border-brand-border text-xs text-brand-cream focus:outline-none focus:border-brand-gold" />
+          </div>
+          <div id="pos-loyalty-box" class="hidden flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 text-[11px]">
+            <div>
+              <div id="pos-loyalty-status" class="font-bold text-amber-300">New Member • +1 Stamp</div>
+              <div id="pos-loyalty-sub" class="text-[10px] text-stone-300">Valid Cashback: ₹0</div>
+            </div>
+            <button type="button" id="btn-redeem-loyalty" onclick="toggleRedeemLoyalty()" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500 text-black font-extrabold text-[10px] shrink-0">Redeem ₹0</button>
+          </div>
+          <input type="text" id="order-note" placeholder="Kitchen Note (e.g. Less spicy)" class="px-3 py-1.5 rounded-lg bg-brand-card border border-brand-border text-xs text-brand-cream" />
+        </div>
+
+        <div id="cart-items-list" class="max-h-[250px] overflow-y-auto flex flex-col gap-2 pr-1"></div>
+
+        <div class="border-t border-brand-border pt-2 flex flex-col gap-1.5 text-xs">
+          <div class="flex justify-between text-stone-400"><span>Subtotal</span><span id="cart-subtotal" class="font-semibold text-stone-200">₹0</span></div>
+          <div id="cart-loyalty-row" class="hidden justify-between text-emerald-400 font-bold"><span>Loyalty Cashback Redeemed</span><span id="cart-loyalty-used">-₹0</span></div>
+          <div class="flex items-center justify-between text-stone-400">
+            <span>Extra Discount (₹)</span>
+            <input type="number" id="cart-discount" min="0" value="0" oninput="renderCart()" class="w-20 px-2 py-1 rounded-lg bg-brand-dark border border-brand-border text-right text-xs font-bold text-brand-cream" />
+          </div>
+          <div class="flex justify-between text-base font-extrabold text-brand-gold pt-1 border-t border-brand-border/60"><span>Grand Total</span><span id="cart-total">₹0</span></div>
+          <div class="flex justify-between text-[10px] text-emerald-400 font-semibold"><span><i class="fa-solid fa-gift mr-1"></i>5% Cashback (7d valid):</span><span id="cart-cashback-earn">+₹0</span></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="setPaymentMode('Cash')" id="pay-mode-Cash" class="pay-mode-btn py-2 rounded-xl border border-brand-gold bg-brand-gold/20 text-brand-gold text-xs font-bold">Cash</button>
+          <button onclick="setPaymentMode('Online')" id="pay-mode-Online" class="pay-mode-btn py-2 rounded-xl border border-brand-border bg-brand-dark text-stone-400 text-xs font-bold">UPI / Online</button>
+          <button onclick="setPaymentMode('Card')" id="pay-mode-Card" class="pay-mode-btn py-2 rounded-xl border border-brand-border bg-brand-dark text-stone-400 text-xs font-bold">Card</button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2 pt-1">
+          <button onclick="holdCurrentOrder(false)" class="col-span-6 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold"><i class="fa-solid fa-pause mr-1"></i>Hold Order</button>
+          <button onclick="holdCurrentOrder(true)" class="col-span-6 py-2.5 rounded-xl bg-brand-surface border border-brand-border text-stone-200 text-xs font-bold"><i class="fa-solid fa-kitchen-set text-brand-gold mr-1"></i>Hold + KOT</button>
+          <button onclick="printCurrentKOT()" class="col-span-4 py-3 rounded-xl bg-brand-surface border border-brand-border text-stone-200 text-xs font-bold">KOT Only</button>
+          <button onclick="completeAndSaveBill(true)" class="col-span-8 py-3 rounded-xl gold-gradient text-black text-sm font-extrabold shadow-lg"><i class="fa-solid fa-print mr-1"></i>Complete &amp; Print</button>
+        </div>
+        <button onclick="completeAndSaveBill(false)" class="w-full py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>Complete Bill Only (No Print)</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: CUSTOMERS CRM, LOYALTY STAMPS & WHATSAPP BROADCAST -->
+    <section id="tab-crm" class="tab-view hidden flex flex-col gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Total CRM Customers</div><div id="crm-kpi-total" class="text-2xl font-extrabold text-brand-gold mt-1">0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Active Cashback Wallet</div><div id="crm-kpi-cashback" class="text-2xl font-extrabold text-emerald-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Cashback Rule</div><div class="text-sm font-extrabold text-amber-300 mt-1.5">5% • 7 Days • Min ₹250</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Cafe WhatsApp</div><div class="text-sm font-extrabold text-sky-400 mt-1.5">+91 7217634608</div></div>
+      </div>
+
+      <div class="bg-brand-card border border-brand-gold/40 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-2">
+          <div>
+            <h3 class="font-bold text-sm text-brand-gold"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i>WhatsApp Offer Broadcast (From 7217634608)</h3>
+            <p class="text-xs text-stone-400">Edit your offer below and click <strong>"Send Offer"</strong> on any customer card, or export all numbers CSV for WhatsApp Broadcast.</p>
+          </div>
+          <button onclick="exportCustomersCSV()" class="px-3.5 py-2 rounded-xl bg-brand-surface border border-brand-border text-xs font-bold text-brand-gold"><i class="fa-solid fa-file-csv mr-1"></i>Export Numbers CSV</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-9">
+            <textarea id="crm-offer-template" rows="2" class="w-full px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs text-brand-cream">Hi {name}! 🎉 Gossip & Grub (Shahdara) special offer: Aaj hi aayein aur apna ₹{cashback} loyalty cashback use karein (Min order ₹250)! Combo starts @ ₹49 🍕🥟 Call/WhatsApp: 7217634608</textarea>
+          </div>
+          <div class="lg:col-span-3">
+            <input type="text" id="crm-search" oninput="renderCustomersCRM()" placeholder="Search Name or Mobile..." class="w-full px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs text-brand-cream" />
+          </div>
+        </div>
+      </div>
+      <div id="crm-customers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- TAB 3: BILLS HISTORY -->
+    <section id="tab-bills" class="tab-view hidden flex flex-col gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Filtered Sales</div><div id="bills-kpi-total" class="text-xl font-extrabold text-brand-gold mt-1">₹0</div><div id="bills-kpi-count" class="text-[11px] text-stone-400">0 Bills</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Cash</div><div id="bills-kpi-cash" class="text-xl font-extrabold text-emerald-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Online / UPI / Card</div><div id="bills-kpi-online" class="text-xl font-extrabold text-sky-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Dine / Takeaway</div><div id="bills-kpi-split" class="text-base font-extrabold text-amber-300 mt-1">0 / 0</div></div>
+      </div>
+      <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2">
+          <select id="bills-filter-range" onchange="renderBillsHistory()" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-semibold"><option value="today">Today</option><option value="week">Last 7 Days</option><option value="month" selected>This Month</option><option value="year">1 Year</option><option value="all">All Time</option></select>
+          <select id="bills-filter-payment" onchange="renderBillsHistory()" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-semibold"><option value="ALL">All Payments</option><option value="Cash">Cash</option><option value="Online">Online</option><option value="Card">Card</option></select>
+          <select id="bills-filter-type" onchange="renderBillsHistory()" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-semibold"><option value="ALL">All Types</option><option value="Dine-in">Dine-in</option><option value="Takeaway">Takeaway</option></select>
+          <input type="date" id="bills-filter-date" onchange="renderBillsHistory()" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-semibold" />
+        </div>
+        <button onclick="exportBillsCSV()" class="px-3.5 py-2 rounded-xl gold-gradient text-black text-xs font-extrabold"><i class="fa-solid fa-file-csv mr-1"></i>Export CSV</button>
+      </div>
+      <div class="bg-brand-card border border-brand-border rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead><tr class="bg-brand-surface border-b border-brand-border text-stone-400 text-[11px] uppercase"><th class="p-3">Bill #</th><th class="p-3">Date</th><th class="p-3">Customer / Table</th><th class="p-3">Items</th><th class="p-3">Mode</th><th class="p-3 text-right">Amount</th><th class="p-3 text-right">Actions</th></tr></thead>
+          <tbody id="bills-table-body" class="divide-y divide-brand-border/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXPENSES -->
+    <section id="tab-expenses" class="tab-view hidden flex flex-col gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Today Expenses</div><div id="exp-kpi-today" class="text-xl font-extrabold text-rose-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">7 Days Expenses</div><div id="exp-kpi-week" class="text-xl font-extrabold text-amber-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Month Expenses</div><div id="exp-kpi-month" class="text-xl font-extrabold text-brand-gold mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-xs text-stone-400">Cash / Online</div><div id="exp-kpi-split" class="text-sm font-extrabold text-stone-200 mt-1.5">₹0 / ₹0</div></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-col gap-3">
+          <h3 id="exp-form-title" class="font-bold text-sm text-brand-gold">Record Daily Expense</h3>
+          <input type="hidden" id="exp-edit-id" value="" />
+          <select id="exp-category" class="w-full px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs font-semibold">
+            <option value="Dairy">1. Dairy</option><option value="Vegetables">2. Vegetables</option><option value="Gas Cylinder">3. Gas Cylinder</option>
+            <option value="Disposables">4. Disposables</option><option value="Grocery">5. Grocery</option><option value="Maintenance">6. Maintenance</option><option value="Wastage">7. Wastage</option>
+          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" id="exp-amount" placeholder="Amount ₹" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-sm font-bold" />
+            <input type="date" id="exp-date" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs font-semibold" />
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+            <label class="cursor-pointer"><input type="radio" name="exp-pay-mode" value="Cash" checked class="peer hidden" /><div class="py-2 text-center rounded-xl border border-brand-border bg-brand-dark peer-checked:border-brand-gold peer-checked:text-brand-gold">Cash</div></label>
+            <label class="cursor-pointer"><input type="radio" name="exp-pay-mode" value="Online" class="peer hidden" /><div class="py-2 text-center rounded-xl border border-brand-border bg-brand-dark peer-checked:border-brand-gold peer-checked:text-brand-gold">Online</div></label>
+          </div>
+          <input type="text" id="exp-notes" placeholder="Notes (e.g. Paneer, Milk)" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+          <button onclick="saveExpense()" class="w-full py-3 rounded-xl gold-gradient text-black text-xs font-extrabold">Save Expense</button>
+        </div>
+        <div class="lg:col-span-8 bg-brand-card border border-brand-border rounded-2xl overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead><tr class="bg-brand-surface border-b border-brand-border text-stone-400 text-[11px] uppercase"><th class="p-3">Date</th><th class="p-3">Category</th><th class="p-3">Notes</th><th class="p-3">Mode</th><th class="p-3 text-right">Amount</th><th class="p-3 text-right">Del</th></tr></thead>
+            <tbody id="exp-table-body" class="divide-y divide-brand-border/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: STAFF & PAYROLL -->
+    <section id="tab-staff" class="tab-view hidden flex flex-col gap-4">
+      <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-base text-brand-gold">Staff Attendance, Payroll &amp; Fines</h2>
+        <div class="flex flex-wrap gap-2">
+          <input type="month" id="staff-month-picker" onchange="renderStaffModule()" class="px-3 py-1.5 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold text-brand-gold" />
+          <input type="date" id="staff-att-date" onchange="renderStaffModule()" class="px-3 py-1.5 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold" />
+          <button onclick="openAddStaffModal()" class="px-3.5 py-2 rounded-xl gold-gradient text-black text-xs font-extrabold">+ Add Staff</button>
+        </div>
+      </div>
+      <div id="staff-attendance-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div class="bg-brand-card border border-brand-border rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead><tr class="bg-brand-surface border-b border-brand-border text-stone-400 text-[11px] uppercase"><th class="p-3">Staff</th><th class="p-3">Salary</th><th class="p-3">P / HD / L / A</th><th class="p-3 text-right">Earned</th><th class="p-3 text-right">Fines</th><th class="p-3 text-right">Paid</th><th class="p-3 text-right">Net Payable</th><th class="p-3 text-right">Actions</th></tr></thead>
+          <tbody id="staff-payroll-body" class="divide-y divide-brand-border/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 6: DAILY PRODUCTION -->
+    <section id="tab-production" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-col gap-3">
+        <h3 class="font-bold text-sm text-brand-gold">Daily Kitchen Production Entry</h3>
+        <input type="date" id="prod-date" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold" />
+        <input type="text" id="prod-item" placeholder="Food Item (e.g. Veg Momos, Burger Patties)" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" id="prod-qty" placeholder="Qty (e.g. 100)" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-sm font-bold" />
+          <select id="prod-unit" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold"><option value="pcs">pcs</option><option value="kg">kg</option><option value="plates">plates</option></select>
+        </div>
+        <input type="text" id="prod-note" placeholder="Batch Note (Optional)" class="px-3 py-2.5 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+        <button onclick="saveProduction()" class="w-full py-3 rounded-xl gold-gradient text-black text-xs font-extrabold">Save Production</button>
+      </div>
+      <div class="lg:col-span-8 bg-brand-card border border-brand-border rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead><tr class="bg-brand-surface border-b border-brand-border text-stone-400 text-[11px] uppercase"><th class="p-3">Date</th><th class="p-3">Food Item</th><th class="p-3 text-right">Prepared</th><th class="p-3 text-right">Est. Sold</th><th class="p-3">Note</th><th class="p-3 text-right">Del</th></tr></thead>
+          <tbody id="prod-table-body" class="divide-y divide-brand-border/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 7: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-view hidden flex flex-col gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-[11px] text-stone-400">Today Sales</div><div id="dash-today-sales" class="text-xl font-extrabold text-brand-gold mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-[11px] text-stone-400">Today Expenses</div><div id="dash-today-exp" class="text-xl font-extrabold text-rose-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-[11px] text-stone-400">Today Profit/Loss</div><div id="dash-today-pnl" class="text-xl font-extrabold text-emerald-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-[11px] text-stone-400">Month Sales</div><div id="dash-month-sales" class="text-xl font-extrabold text-sky-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-[11px] text-stone-400">Month Expenses</div><div id="dash-month-exp" class="text-xl font-extrabold text-amber-400 mt-1">₹0</div></div>
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3.5"><div class="text-[11px] text-stone-400">Staff Payable</div><div id="dash-staff-payable" class="text-xl font-extrabold text-purple-400 mt-1">₹0</div></div>
+      </div>
+      <div class="bg-brand-card border border-brand-border rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead><tr class="bg-brand-surface border-b border-brand-border text-stone-400 text-[11px] uppercase"><th class="p-3">Month</th><th class="p-3 text-right">Bills</th><th class="p-3 text-right">Sales</th><th class="p-3 text-right">Expenses</th><th class="p-3 text-right">Staff Paid</th><th class="p-3 text-right">Net Profit</th></tr></thead>
+          <tbody id="dash-monthly-pnl-body" class="divide-y divide-brand-border/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 8: MENU & PHOTOS -->
+    <section id="tab-menu-mgr" class="tab-view hidden flex flex-col gap-4">
+      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 flex justify-between items-center">
+        <h2 class="font-bold text-base text-brand-gold">Menu Items &amp; Photos</h2>
+        <button onclick="openNewMenuItemModal()" class="px-4 py-2 rounded-xl gold-gradient text-black text-xs font-extrabold">+ Add Dish</button>
+      </div>
+      <div id="menu-mgr-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- TAB 9: SYNC & INSTALL -->
+    <section id="tab-sync" class="tab-view hidden flex flex-col gap-4 max-w-3xl mx-auto">
+      <div class="bg-brand-card border border-emerald-500/40 rounded-2xl p-5 flex items-center justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-base text-emerald-400">Live Firebase Cloud Sync Active</h3>
+          <p id="sync-last-time" class="text-xs text-stone-300 mt-1">Connected to gossip-and-grub-pos</p>
+        </div>
+        <button onclick="forcePushToCloud()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-extrabold">Sync Now</button>
+      </div>
+      <div class="bg-brand-card border border-brand-border rounded-2xl p-4 flex gap-3">
+        <button onclick="downloadFullBackupJSON()" class="flex-1 py-2.5 rounded-xl gold-gradient text-black text-xs font-extrabold">Download JSON Backup</button>
+        <label class="flex-1 cursor-pointer py-2.5 rounded-xl bg-brand-surface border border-brand-border text-xs font-bold text-center text-brand-gold">
+          Restore JSON Backup <input type="file" accept=".json" onchange="importFullBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE FLOATING CART BAR -->
+  <div id="mobile-cart-bar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-brand-card/95 border-t border-brand-gold/40 px-4 py-2.5 flex items-center justify-between">
+    <div onclick="document.getElementById('pos-cart-panel').scrollIntoView({behavior:'smooth'})">
+      <div class="text-[11px] text-stone-400"><span id="mob-cart-count" class="font-bold text-brand-gold">0</span> items</div>
+      <div id="mob-cart-total" class="text-base font-extrabold text-brand-cream">₹0</div>
+    </div>
+    <button onclick="document.getElementById('pos-cart-panel').scrollIntoView({behavior:'smooth'})" class="px-4 py-2 rounded-xl gold-gradient text-black text-xs font-extrabold">View Bill</button>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-variant" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="bg-brand-card border border-brand-gold/40 rounded-2xl w-full max-w-md p-4 flex flex-col gap-3">
+      <div class="flex justify-between items-center border-b border-brand-border pb-2">
+        <h3 id="var-modal-title" class="font-bold text-base text-brand-gold">Item</h3>
+        <button onclick="closeModal('modal-variant')" class="text-stone-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="var-sizes-grid" class="grid grid-cols-2 gap-2"></div>
+      <div id="var-momo-prep-section" class="hidden grid-cols-3 gap-2">
+        <button type="button" onclick="selectMomoPrep('Steam', 0)" data-prep="Steam" class="momo-prep-btn py-2 rounded-xl border border-brand-gold bg-brand-gold/20 text-brand-gold text-xs font-bold">Steam (Free)</button>
+        <button type="button" onclick="selectMomoPrep('Classic Fried', 0)" data-prep="Classic Fried" class="momo-prep-btn py-2 rounded-xl border border-brand-border bg-brand-dark text-xs font-bold">Fried (Free)</button>
+        <button type="button" onclick="selectMomoPrep('Butter Pan Fry', 20)" data-prep="Butter Pan Fry" class="momo-prep-btn py-2 rounded-xl border border-brand-border bg-brand-dark text-xs font-bold">Butter Fry (+₹20)</button>
+      </div>
+      <div id="var-addons-section" class="hidden flex-col gap-1.5"><div id="var-addons-grid" class="flex flex-col gap-1.5"></div></div>
+      <div class="flex items-center justify-between gap-3 pt-2 border-t border-brand-border">
+        <div class="flex items-center gap-2 bg-brand-dark rounded-xl p-1">
+          <button onclick="changeModalQty(-1)" class="w-8 h-8 rounded-lg bg-brand-surface font-bold">-</button>
+          <span id="var-modal-qty" class="w-6 text-center text-sm font-extrabold">1</span>
+          <button onclick="changeModalQty(1)" class="w-8 h-8 rounded-lg bg-brand-surface font-bold">+</button>
+        </div>
+        <button onclick="confirmAddVariantToCart()" class="flex-1 py-3 px-4 rounded-xl gold-gradient text-black text-sm font-extrabold flex justify-between">
+          <span>Add</span><span id="var-modal-price">₹0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-custom-item" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-sm p-4 flex flex-col gap-3">
+      <h3 class="font-bold text-sm text-brand-gold">Add Custom / MRP Item</h3>
+      <input type="text" id="custom-item-name" placeholder="Item Name" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+      <div class="grid grid-cols-2 gap-2">
+        <input type="number" id="custom-item-price" placeholder="Price ₹" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-sm font-bold" />
+        <input type="number" id="custom-item-qty" value="1" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-sm font-bold" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="addCustomItemToCart()" class="flex-1 py-2.5 rounded-xl gold-gradient text-black text-xs font-extrabold">Add</button>
+        <button onclick="closeModal('modal-custom-item')" class="px-4 py-2.5 rounded-xl bg-brand-surface text-xs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-print" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-md p-4 flex flex-col gap-3 max-h-[92vh]">
+      <div class="flex justify-between items-center border-b border-brand-border pb-2 no-print">
+        <h3 class="font-bold text-sm text-brand-gold">Receipt &amp; Loyalty</h3>
+        <button onclick="closeModal('modal-print')" class="text-stone-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="overflow-y-auto bg-stone-900 p-3 rounded-xl flex justify-center">
+        <div id="print-area" class="bg-white text-black font-mono text-[11px] p-3" style="width: 58mm;"></div>
+      </div>
+      <div class="flex flex-col gap-2 no-print">
+        <button id="btn-share-bill-whatsapp" onclick="shareCurrentBillOnWhatsApp()" class="hidden w-full py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-extrabold flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp text-base"></i> Send Bill &amp; 5% Loyalty Stamp on WhatsApp
+        </button>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl gold-gradient text-black text-xs font-extrabold">Print Thermal Bill</button>
+          <button onclick="closeModal('modal-print')" class="px-4 py-2.5 rounded-xl bg-brand-surface text-xs font-bold">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-staff" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-sm p-4 flex flex-col gap-3">
+      <h3 class="font-bold text-sm text-brand-gold">Add Staff</h3>
+      <input type="text" id="new-staff-name" placeholder="Full Name" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+      <input type="text" id="new-staff-role" placeholder="Role (Chef / Helper)" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+      <input type="number" id="new-staff-salary" placeholder="Monthly Salary ₹" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold" />
+      <div class="flex gap-2">
+        <button onclick="saveNewStaff()" class="flex-1 py-2.5 rounded-xl gold-gradient text-black text-xs font-extrabold">Save</button>
+        <button onclick="closeModal('modal-add-staff')" class="px-4 py-2.5 rounded-xl bg-brand-surface text-xs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-fine" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-sm p-4 flex flex-col gap-3">
+      <h3 class="font-bold text-sm text-rose-400">Record Staff Fine</h3>
+      <select id="fine-staff-id" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs"></select>
+      <input type="number" id="fine-amount" placeholder="Fine Amount ₹" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold" />
+      <input type="text" id="fine-reason" placeholder="Reason" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+      <div class="flex gap-2">
+        <button onclick="saveStaffFine()" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold">Save Fine</button>
+        <button onclick="closeModal('modal-fine')" class="px-4 py-2.5 rounded-xl bg-brand-surface text-xs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-payout" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-sm p-4 flex flex-col gap-3">
+      <h3 class="font-bold text-sm text-emerald-400">Record Salary / Advance</h3>
+      <select id="payout-staff-id" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs"></select>
+      <input type="number" id="payout-amount" placeholder="Amount Paid ₹" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold" />
+      <input type="text" id="payout-note" placeholder="Note" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+      <div class="flex gap-2">
+        <button onclick="saveStaffPayout()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-extrabold">Save Payment</button>
+        <button onclick="closeModal('modal-payout')" class="px-4 py-2.5 rounded-xl bg-brand-surface text-xs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-new-menu" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="bg-brand-card border border-brand-border rounded-2xl w-full max-w-sm p-4 flex flex-col gap-3">
+      <h3 class="font-bold text-sm text-brand-gold">Add New Dish</h3>
+      <input type="text" id="new-dish-name" placeholder="Dish Name" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+      <select id="new-dish-cat" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs">
+        <option value="Special Combos">Special Combos</option><option value="Signature Snacks">Signature Snacks</option><option value="Momos">Momos</option>
+        <option value="Pasta">Pasta</option><option value="Noodles">Noodles</option><option value="Sandwich">Sandwich</option><option value="Burger">Burger</option>
+        <option value="Pizza">Pizza</option><option value="Beverages & Extras">Beverages &amp; Extras</option>
+      </select>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="number" id="new-dish-price1" placeholder="Half / Single ₹" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs font-bold" />
+        <input type="number" id="new-dish-price2" placeholder="Full ₹ (Opt)" class="px-3 py-2 rounded-xl bg-brand-dark border border-brand-border text-xs" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveNewMenuItem()" class="flex-1 py-2.5 rounded-xl gold-gradient text-black text-xs font-extrabold">Add</button>
+        <button onclick="closeModal('modal-new-menu')" class="px-4 py-2.5 rounded-xl bg-brand-surface text-xs">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-banner" class="fixed top-16 right-4 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-surface border border-brand-gold text-brand-cream text-xs font-bold shadow-2xl">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-brand-gold"></i>
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = 'https://gossip-and-grub-pos-default-rtdb.asia-southeast1.firebasedatabase.app/';
+    const CAFE_WHATSAPP_NUMBER = '7217634608';
+    const LOYALTY_PERCENT = 0.05;
+    const LOYALTY_VALID_DAYS = 7;
+    const LOYALTY_MIN_REDEEM_BILL = 250;
+
+    let firebaseDb = null;
+    let isApplyingRemoteUpdate = false;
+    const DEVICE_SESSION_ID = 'DEV-' + Math.random().toString(36).slice(2, 10);
+
+    function updateCloudBadge(status, text) {
+      const badge = document.getElementById('cloud-sync-badge');
+      const dot = document.getElementById('cloud-sync-dot');
+      const label = document.getElementById('cloud-sync-text');
+      const lastSyncEl = document.getElementById('sync-last-time');
+      if (!badge) return;
+      label.textContent = text;
+      if (status === 'online') {
+        badge.className = 'cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-bold text-emerald-300';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (lastSyncEl) lastSyncEl.textContent = `Live Synced (${new Date().toLocaleTimeString('en-IN')})`;
+      } else {
+        badge.className = 'cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-[11px] font-bold text-amber-300';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      }
+    }
+
+    function initFirebaseSync() {
+      try {
+        if (typeof firebase === 'undefined') return;
+        if (!firebase.apps.length) firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+        firebaseDb = firebase.database();
+
+        firebaseDb.ref('.info/connected').on('value', (snap) => {
+          updateCloudBadge(snap.val() === true ? 'online' : 'offline', snap.val() === true ? 'Live Synced' : 'Offline');
+        });
+
+        firebaseDb.ref('gossip_grub_live/appState').on('value', (snapshot) => {
+          const remote = snapshot.val();
+          if (!remote) { pushAppStateToCloud(); return; }
+          if (remote._lastUpdatedBy === DEVICE_SESSION_ID) return;
+          isApplyingRemoteUpdate = true;
+          appState = {
+            ...appState,
+            menu: Array.isArray(remote.menu) && remote.menu.length ? remote.menu : appState.menu,
+            bills: Array.isArray(remote.bills) ? remote.bills : [],
+            customers: remote.customers || {},
+            expenses: Array.isArray(remote.expenses) ? remote.expenses : [],
+            staff: Array.isArray(remote.staff) ? remote.staff : [],
+            attendance: remote.attendance || {},
+            fines: Array.isArray(remote.fines) ? remote.fines : [],
+            payouts: Array.isArray(remote.payouts) ? remote.payouts : [],
+            production: Array.isArray(remote.production) ? remote.production : [],
+            billCounter: Math.max(appState.billCounter || 1001, remote.billCounter || 1001)
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          refreshAllViews();
+          updateCloudBadge('online', 'Live Synced');
+          isApplyingRemoteUpdate = false;
+        });
+
+        firebaseDb.ref('gossip_grub_live/heldOrders').on('value', (snapshot) => {
+          const remoteHeld = snapshot.val();
+          if (!remoteHeld) { if (heldOrders.length) pushHeldOrdersToCloud(); return; }
+          if (remoteHeld._lastUpdatedBy === DEVICE_SESSION_ID) return;
+          heldOrders = Array.isArray(remoteHeld.list) ? remoteHeld.list : [];
+          localStorage.setItem(HELD_ORDERS_KEY, JSON.stringify(heldOrders));
+          renderHeldOrdersBar();
+        });
+      } catch (e) {}
+    }
+
+    function pushAppStateToCloud() {
+      if (!firebaseDb || isApplyingRemoteUpdate) return;
+      firebaseDb.ref('gossip_grub_live/appState').set({ ...appState, _lastUpdatedBy: DEVICE_SESSION_ID, _updatedAt: Date.now() })
+        .then(() => updateCloudBadge('online', 'Live Synced')).catch(() => {});
+    }
+
+    function pushHeldOrdersToCloud() {
+      if (!firebaseDb) return;
+      firebaseDb.ref('gossip_grub_live/heldOrders').set({ list: heldOrders, _lastUpdatedBy: DEVICE_SESSION_ID, _updatedAt: Date.now() }).catch(() => {});
+    }
+
+    function forcePushToCloud() {
+      pushAppStateToCloud();
+      pushHeldOrdersToCloud();
+      showToast('Synced with Live Cloud!');
+    }
+
+    const DEFAULT_MENU = [
+      { id: 'combo-1', name: 'Sandwich with Coke', category: 'Special Combos', emoji: '🥪', image: '', variants: [{ label: 'Combo', price: 49 }] },
+      { id: 'combo-2', name: 'Burger with Fries', category: 'Special Combos', emoji: '🍔', image: '', variants: [{ label: 'Combo', price: 79 }], addons: [{ label: 'Add Coke (+₹15)', price: 15 }] },
+      { id: 'combo-3', name: 'Margherita Pizza + 2 Glass Coke', category: 'Special Combos', emoji: '🍕', image: '', variants: [{ label: 'Combo', price: 99 }], addons: [{ label: 'Swap 1 Coke for Fries (FREE)', price: 0 }] },
+      { id: 'combo-4', name: 'Corn Dog + Pasta/Chilli Potato + Coke', category: 'Special Combos', emoji: '🌭', image: '', variants: [{ label: 'With Pasta + Coke', price: 149 }, { label: 'With Chilli Potato + Coke', price: 149 }] },
+      { id: 'combo-5', name: '2 Spiral Potato + Spring Roll + 2 Coke', category: 'Special Combos', emoji: '🥔', image: '', variants: [{ label: 'Mega Combo', price: 149 }] },
+      { id: 'snack-cp-1', name: 'Chilli Potato (Spice Lover)', category: 'Signature Snacks', emoji: '🌶️', image: '', variants: [{ label: 'Half', price: 60 }, { label: 'Full', price: 100 }] },
+      { id: 'snack-cp-2', name: 'Honey Chilli Potato', category: 'Signature Snacks', emoji: '🍯', image: '', variants: [{ label: 'Half', price: 70 }, { label: 'Full', price: 110 }] },
+      { id: 'snack-cp-3', name: 'Cheesy Dry Chilli Potato (Chef Special)', category: 'Signature Snacks', emoji: '🧀', image: '', variants: [{ label: 'Half', price: 85 }, { label: 'Full', price: 125 }] },
+      { id: 'snack-ff-1', name: 'Classic Salted French Fries', category: 'Signature Snacks', emoji: '🍟', image: '', variants: [{ label: 'Half', price: 40 }, { label: 'Full', price: 70 }] },
+      { id: 'snack-ff-2', name: 'Peri Peri French Fries', category: 'Signature Snacks', emoji: '🍟', image: '', variants: [{ label: 'Half', price: 50 }, { label: 'Full', price: 80 }] },
+      { id: 'snack-ff-3', name: 'Cheesy French Fries', category: 'Signature Snacks', emoji: '🧀', image: '', variants: [{ label: 'Half', price: 70 }, { label: 'Full', price: 110 }] },
+      { id: 'snack-sp-1', name: 'Spiral Potato', category: 'Signature Snacks', emoji: '🌀', image: '', variants: [{ label: 'Classic Indian', price: 60 }, { label: 'Mix Sauce', price: 70 }, { label: 'Chef Special', price: 80 }] },
+      { id: 'snack-cd-1', name: 'Corn Dog', category: 'Signature Snacks', emoji: '🌭', image: '', variants: [{ label: 'Cheesy Corn', price: 90 }, { label: 'Protein Lover', price: 100 }, { label: 'Chef Special', price: 110 }] },
+      { id: 'snack-sr-1', name: 'Spring Roll (Filling Noodles)', category: 'Signature Snacks', emoji: '🌯', image: '', isSpringRoll: true, variants: [{ label: '1 Pc', price: 25, rolls: 1 }, { label: '2 Pcs', price: 40, rolls: 2 }], addons: [{ label: 'Chilli Gravy (+₹10/roll)', perRoll: 10 }, { label: 'Afgani Gravy (+₹10/roll)', perRoll: 10 }, { label: "Chef's Special Gravy (+₹20/roll)", perRoll: 20 }] },
+      { id: 'snack-sr-2', name: 'Spring Roll (Filling Veggies)', category: 'Signature Snacks', emoji: '🌯', image: '', isSpringRoll: true, variants: [{ label: '1 Pc', price: 35, rolls: 1 }, { label: '2 Pcs', price: 60, rolls: 2 }], addons: [{ label: 'Chilli Gravy (+₹10/roll)', perRoll: 10 }, { label: 'Afgani Gravy (+₹10/roll)', perRoll: 10 }, { label: "Chef's Special Gravy (+₹20/roll)", perRoll: 20 }] },
+      { id: 'snack-cr-1', name: 'Cigar Roll', category: 'Signature Snacks', emoji: '🥢', image: '', variants: [{ label: 'Half', price: 80 }, { label: 'Full', price: 150 }] },
+      { id: 'momo-veg', name: 'Veg Momo', category: 'Momos', emoji: '🥟', image: '', isMomo: true, variants: [{ label: 'Half (6 pcs)', price: 30, isFull: false }, { label: 'Full (12 pcs)', price: 60, isFull: true }], addons: [{ label: 'Chilli Gravy', halfPrice: 20, fullPrice: 40 }, { label: 'Tandoori Gravy', halfPrice: 20, fullPrice: 40 }, { label: "Chef's Special Gravy", halfPrice: 30, fullPrice: 60 }] },
+      { id: 'momo-paneer', name: 'Paneer Momo', category: 'Momos', emoji: '🥟', image: '', isMomo: true, variants: [{ label: 'Half (6 pcs)', price: 40, isFull: false }, { label: 'Full (12 pcs)', price: 80, isFull: true }], addons: [{ label: 'Chilli Gravy', halfPrice: 20, fullPrice: 40 }, { label: 'Tandoori Gravy', halfPrice: 20, fullPrice: 40 }, { label: "Chef's Special Gravy", halfPrice: 30, fullPrice: 60 }] },
+      { id: 'momo-soya', name: 'Soya Momo', category: 'Momos', emoji: '🥟', image: '', isMomo: true, variants: [{ label: 'Half (6 pcs)', price: 40, isFull: false }, { label: 'Full (12 pcs)', price: 80, isFull: true }], addons: [{ label: 'Chilli Gravy', halfPrice: 20, fullPrice: 40 }, { label: 'Tandoori Gravy', halfPrice: 20, fullPrice: 40 }, { label: "Chef's Special Gravy", halfPrice: 30, fullPrice: 60 }] },
+      { id: 'momo-combo', name: 'Momo Combo (Veg, Paneer, Soya)', category: 'Momos', emoji: '🍱', image: '', isMomo: true, variants: [{ label: 'Half (6 pcs)', price: 40, isFull: false }, { label: 'Full (12 pcs)', price: 80, isFull: true }], addons: [{ label: 'Chilli Gravy', halfPrice: 20, fullPrice: 40 }, { label: 'Tandoori Gravy', halfPrice: 20, fullPrice: 40 }, { label: "Chef's Special Gravy", halfPrice: 30, fullPrice: 60 }] },
+      { id: 'momo-kurkure', name: 'Kurkure Momos (Veg)', category: 'Momos', emoji: '🔥', image: '', variants: [{ label: '4 pcs', price: 50 }, { label: '6 pcs', price: 70 }] },
+      { id: 'pasta-red', name: 'Red Sauce Pasta', category: 'Pasta', emoji: '🍝', image: '', variants: [{ label: 'Half', price: 65 }, { label: 'Full', price: 110 }] },
+      { id: 'pasta-white', name: 'White Sauce Pasta', category: 'Pasta', emoji: '🍝', image: '', variants: [{ label: 'Half', price: 75 }, { label: 'Full', price: 120 }] },
+      { id: 'pasta-mix', name: 'Mix Sauce Pasta', category: 'Pasta', emoji: '🍝', image: '', variants: [{ label: 'Half', price: 75 }, { label: 'Full', price: 120 }] },
+      { id: 'noodle-hakka', name: 'Authentic Hakka Noodles', category: 'Noodles', emoji: '🍜', image: '', variants: [{ label: 'Half', price: 65 }, { label: 'Full', price: 100 }] },
+      { id: 'noodle-schezwan', name: 'Schezwan Noodles', category: 'Noodles', emoji: '🍜', image: '', variants: [{ label: 'Half', price: 75 }, { label: 'Full', price: 110 }] },
+      { id: 'noodle-chilligarlic', name: 'Chilli Garlic Noodles', category: 'Noodles', emoji: '🍜', image: '', variants: [{ label: 'Half', price: 75 }, { label: 'Full', price: 120 }] },
+      { id: 'noodle-street', name: 'Street Style Noodles', category: 'Noodles', emoji: '🥡', image: '', variants: [{ label: 'Half', price: 70 }, { label: 'Full', price: 110 }] },
+      { id: 'noodle-singapuri', name: 'Singapuri Noodles', category: 'Noodles', emoji: '🥡', image: '', variants: [{ label: 'Half', price: 80 }, { label: 'Full', price: 130 }] },
+      { id: 'sand-veg', name: 'Jumbo Classic Veg Sandwich', category: 'Sandwich', emoji: '🥪', image: '', variants: [{ label: 'Half', price: 50 }, { label: 'Full', price: 90 }] },
+      { id: 'sand-paneer', name: 'Jumbo Tandoori Paneer Sandwich', category: 'Sandwich', emoji: '🥪', image: '', variants: [{ label: 'Half', price: 65 }, { label: 'Full', price: 120 }] },
+      { id: 'sand-garlic', name: 'Chilli Garlic Toast', category: 'Sandwich', emoji: '🍞', image: '', variants: [{ label: 'Half', price: 40 }, { label: 'Full', price: 80 }] },
+      { id: 'burger-aloo', name: 'G&G Aloo Tikki Burger', category: 'Burger', emoji: '🍔', image: '', variants: [{ label: 'Regular', price: 50 }], addons: [{ label: 'Make it Kurkure Burger (+₹20)', price: 20 }] },
+      { id: 'burger-veg', name: 'G&G Veg Tikki Burger', category: 'Burger', emoji: '🍔', image: '', variants: [{ label: 'Classic (₹50)', price: 50 }, { label: 'Special (₹60)', price: 60 }], addons: [{ label: 'Make it Kurkure Burger (+₹20)', price: 20 }] },
+      { id: 'burger-paneer', name: 'G&G Paneer Tikki Burger', category: 'Burger', emoji: '🍔', image: '', variants: [{ label: 'Regular', price: 65 }], addons: [{ label: 'Make it Kurkure Burger (+₹20)', price: 20 }] },
+      { id: 'pizza-margherita', name: 'Margherita Pizza', category: 'Pizza', emoji: '🍕', image: '', variants: [{ label: 'Personal 7"', price: 80 }, { label: 'Medium 10"', price: 100 }, { label: 'Large 12"', price: 150 }, { label: 'Party 14"', price: 190 }], addons: [{ label: 'Extra Cheese (+₹10)', price: 10 }, { label: 'Cheese Burst (+₹20)', price: 20 }] },
+      { id: 'pizza-vegsupreme', name: 'Veg Supreme Pizza', category: 'Pizza', emoji: '🍕', image: '', variants: [{ label: 'Personal 7"', price: 90 }, { label: 'Medium 10"', price: 110 }, { label: 'Large 12"', price: 160 }, { label: 'Party 14"', price: 200 }], addons: [{ label: 'Extra Cheese (+₹10)', price: 10 }, { label: 'Cheese Burst (+₹20)', price: 20 }] },
+      { id: 'pizza-farmhouse', name: 'Farm House Pizza', category: 'Pizza', emoji: '🍕', image: '', variants: [{ label: 'Personal 7"', price: 100 }, { label: 'Medium 10"', price: 120 }, { label: 'Large 12"', price: 170 }, { label: 'Party 14"', price: 210 }], addons: [{ label: 'Extra Cheese (+₹10)', price: 10 }, { label: 'Cheese Burst (+₹20)', price: 20 }] },
+      { id: 'pizza-tandooripaneer', name: 'Tandoori Paneer Pizza', category: 'Pizza', emoji: '🍕', image: '', variants: [{ label: 'Personal 7"', price: 110 }, { label: 'Medium 10"', price: 130 }, { label: 'Large 12"', price: 180 }, { label: 'Party 14"', price: 220 }], addons: [{ label: 'Extra Cheese (+₹10)', price: 10 }, { label: 'Cheese Burst (+₹20)', price: 20 }] },
+      { id: 'pizza-mexican', name: 'Mexican Pizza', category: 'Pizza', emoji: '🍕', image: '', variants: [{ label: 'Personal 7"', price: 110 }, { label: 'Medium 10"', price: 130 }, { label: 'Large 12"', price: 180 }, { label: 'Party 14"', price: 220 }], addons: [{ label: 'Extra Cheese (+₹10)', price: 10 }, { label: 'Cheese Burst (+₹20)', price: 20 }] },
+      { id: 'bev-cc-classic', name: 'Classic Cold Coffee', category: 'Beverages & Extras', emoji: '🧋', image: '', variants: [{ label: 'Small', price: 50 }, { label: 'Medium', price: 80 }, { label: 'Large', price: 100 }] },
+      { id: 'bev-cc-vanilla', name: 'Vanilla Cold Coffee', category: 'Beverages & Extras', emoji: '🧋', image: '', variants: [{ label: 'Small', price: 50 }, { label: 'Medium', price: 80 }, { label: 'Large', price: 100 }] },
+      { id: 'bev-cc-brownie', name: 'Brownie Choco Cold Coffee', category: 'Beverages & Extras', emoji: '🍫', image: '', variants: [{ label: 'Small', price: 60 }, { label: 'Medium', price: 90 }, { label: 'Large', price: 110 }] },
+      { id: 'bev-hc-classic', name: 'Hot Coffee (Classic)', category: 'Beverages & Extras', emoji: '☕', image: '', variants: [{ label: 'Small', price: 40 }, { label: 'Large', price: 60 }] },
+      { id: 'bev-moj-lemon', name: 'Classic Lemon Mojito', category: 'Beverages & Extras', emoji: '🍹', image: '', variants: [{ label: 'Small', price: 50 }, { label: 'Medium', price: 80 }, { label: 'Large', price: 100 }] },
+      { id: 'bev-moj-straw', name: 'Strawberry Mojito', category: 'Beverages & Extras', emoji: '🍓', image: '', variants: [{ label: 'Small', price: 60 }, { label: 'Medium', price: 90 }, { label: 'Large', price: 110 }] },
+      { id: 'bev-moj-water', name: 'Watermelon Mojito', category: 'Beverages & Extras', emoji: '🍉', image: '', variants: [{ label: 'Small', price: 60 }, { label: 'Medium', price: 90 }, { label: 'Large', price: 110 }] },
+      { id: 'bev-moj-blue', name: 'Blueberry Mojito', category: 'Beverages & Extras', emoji: '🫐', image: '', variants: [{ label: 'Small', price: 60 }, { label: 'Medium', price: 90 }, { label: 'Large', price: 110 }] },
+      { id: 'bev-moj-rain', name: 'Rainbow Mojito', category: 'Beverages & Extras', emoji: '🌈', image: '', variants: [{ label: 'Small', price: 70 }, { label: 'Medium', price: 100 }, { label: 'Large', price: 120 }] },
+      { id: 'bev-colddrink', name: 'Cold Drinks (On MRP)', category: 'Beverages & Extras', emoji: '🥤', image: '', variants: [{ label: '₹10 Cold Drink', price: 10 }, { label: '₹20 MRP', price: 20 }, { label: '₹35 Cold Drink', price: 35 }, { label: '₹40 MRP', price: 40 }, { label: '₹50 MRP', price: 50 }, { label: '₹125 Party Bottle', price: 125 }] },
+      { id: 'bev-water', name: 'Water Bottle (On MRP)', category: 'Beverages & Extras', emoji: '💧', image: '', variants: [{ label: '₹10 MRP', price: 10 }, { label: '₹20 MRP', price: 20 }] },
+      { id: 'bev-dips', name: 'Dips Refill', category: 'Beverages & Extras', emoji: '🥣', image: '', variants: [{ label: 'Mayonnaise', price: 10 }, { label: 'Mint Dip', price: 10 }, { label: 'Chilli Garlic Dip', price: 10 }, { label: 'Tandoori Dip', price: 10 }] }
+    ];
+
+    const STORAGE_KEY = 'gossip_grub_pos_v2';
+    const HELD_ORDERS_KEY = 'gg_held_orders_v1';
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getCurrentMonthStr() { return getTodayStr().slice(0, 7); }
+    function addDaysToDateStr(dateStr, days) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    let appState = { menu: [], bills: [], customers: {}, expenses: [], staff: [], attendance: {}, fines: [], payouts: [], production: [], billCounter: 1001, tokenCounter: 1, tokenDate: getTodayStr() };
+    let heldOrders = [];
+    let activeHeldOrderId = null;
+    let redeemLoyaltyApplied = false;
+    let lastCompletedBillForWhatsApp = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) appState = { ...appState, ...JSON.parse(raw) };
+        if (!appState.customers) appState.customers = {};
+        if (!Array.isArray(appState.menu) || !appState.menu.length) appState.menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
+        const hRaw = localStorage.getItem(HELD_ORDERS_KEY);
+        heldOrders = hRaw ? JSON.parse(hRaw) : [];
+      } catch (e) {
+        appState.menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
+      }
+      updateHeaderStats();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      updateHeaderStats();
+      pushAppStateToCloud();
+    }
+
+    function saveHeldOrders() {
+      localStorage.setItem(HELD_ORDERS_KEY, JSON.stringify(heldOrders));
+      pushHeldOrdersToCloud();
+    }
+
+    function showToast(msg, isError = false) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').className = isError ? 'fa-solid fa-circle-exclamation text-rose-400' : 'fa-solid fa-circle-check text-brand-gold';
+      banner.classList.remove('hidden'); banner.classList.add('flex');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { banner.classList.add('hidden'); banner.classList.remove('flex'); }, 3200);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    /* CUSTOMER CRM & LOYALTY (5% CASHBACK, 7 DAYS, MIN ₹250) */
+    function sanitizePhone(raw) { return (raw || '').replace(/\D/g, '').slice(-10); }
+    function getValidCustomerCashback(cust) {
+      if (!cust || !cust.cashbackBalance || cust.cashbackBalance <= 0) return 0;
+      if (cust.cashbackExpiry && cust.cashbackExpiry < getTodayStr()) return 0;
+      return Math.round(cust.cashbackBalance);
+    }
+
+    function handleCustomerPhoneLookup() {
+      const phone = sanitizePhone(document.getElementById('order-customer-phone').value);
+      const box = document.getElementById('pos-loyalty-box');
+      const statusEl = document.getElementById('pos-loyalty-status');
+      const subEl = document.getElementById('pos-loyalty-sub');
+      const redeemBtn = document.getElementById('btn-redeem-loyalty');
+
+      if (phone.length < 10) { box.classList.add('hidden'); redeemLoyaltyApplied = false; renderCart(); return; }
+      box.classList.remove('hidden');
+      const cust = appState.customers[phone];
+      if (cust) {
+        if (cust.name && !document.getElementById('order-customer-name').value.trim()) document.getElementById('order-customer-name').value = cust.name;
+        const validCb = getValidCustomerCashback(cust);
+        statusEl.textContent = `⭐ ${cust.name || 'Member'} • ${cust.stamps || 0} Stamps`;
+        if (validCb > 0) {
+          subEl.textContent = `Cashback: ₹${validCb} (Till ${cust.cashbackExpiry} • Min ₹250)`;
+          redeemBtn.classList.remove('hidden');
+          redeemBtn.textContent = redeemLoyaltyApplied ? `Applied ₹${validCb} ✓` : `Redeem ₹${validCb}`;
+        } else {
+          subEl.textContent = `Earn 5% cashback on today's bill!`;
+          redeemBtn.classList.add('hidden'); redeemLoyaltyApplied = false;
+        }
+      } else {
+        statusEl.textContent = `🆕 New Loyalty Member • +1 Stamp`;
+        subEl.textContent = `Will earn 5% cashback valid for 7 days!`;
+        redeemBtn.classList.add('hidden'); redeemLoyaltyApplied = false;
+      }
+      renderCart();
+    }
+
+    function toggleRedeemLoyalty() {
+      const phone = sanitizePhone(document.getElementById('order-customer-phone').value);
+      const validCb = getValidCustomerCashback(appState.customers[phone]);
+      const subtotal = currentCart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      if (!redeemLoyaltyApplied && subtotal < LOYALTY_MIN_REDEEM_BILL) {
+        showToast(`Minimum ₹${LOYALTY_MIN_REDEEM_BILL} bill required to redeem ₹${validCb}!`, true);
+        return;
+      }
+      redeemLoyaltyApplied = !redeemLoyaltyApplied;
+      handleCustomerPhoneLookup();
+    }
+
+    function openWhatsAppWithText(phone10, text) {
+      const clean = sanitizePhone(phone10);
+      const target = clean.length === 10 ? `91${clean}` : `91${CAFE_WHATSAPP_NUMBER}`;
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function shareCurrentBillOnWhatsApp() {
+      if (!lastCompletedBillForWhatsApp) return;
+      const b = lastCompletedBillForWhatsApp;
+      const cust = b.customerPhone ? appState.customers[b.customerPhone] : null;
+      const itemsLines = (b.items || []).map(it => `• ${it.qty}x ${it.name} (${it.variantLabel}) - ₹${it.unitPrice * it.qty}`).join('\n');
+      const msg = `*GOSSIP & GRUB CAFE* 🍕🥟\nBill: *${b.id}* | ${b.date} ${b.time}\n${b.customerName ? `Guest: *${b.customerName}*\n` : ''}------------------\n${itemsLines}\n------------------\n*TOTAL (${b.paymentMode}): ₹${b.total}*\n\n${cust ? `🏅 Digital Stamps: ${cust.stamps}\n🎁 Cashback Bal: ₹${cust.cashbackBalance} (5% earned! Use on min ₹250 bill before ${cust.cashbackExpiry})\n\n` : ''}Thank you! Visit Again 😊\n📞 +91 ${CAFE_WHATSAPP_NUMBER}`;
+      openWhatsAppWithText(b.customerPhone, msg);
+    }
+
+    function renderCustomersCRM() {
+      const search = (document.getElementById('crm-search').value || '').trim().toLowerCase();
+      const allCust = Object.values(appState.customers || {}).sort((a, b) => (b.lastVisit || '').localeCompare(a.lastVisit || ''));
+      document.getElementById('crm-kpi-total').textContent = allCust.length;
+      document.getElementById('crm-kpi-cashback').textContent = `₹${allCust.reduce((s, c) => s + getValidCustomerCashback(c), 0)}`;
+
+      const filtered = allCust.filter(c => !search || (c.name || '').toLowerCase().includes(search) || (c.phone || '').includes(search));
+      const grid = document.getElementById('crm-customers-grid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-stone-500 text-xs">No customers yet. Enter customer mobile number during billing to create Digital Loyalty Cards!</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(c => {
+        const validCb = getValidCustomerCashback(c);
+        const stamps = c.stamps || 0;
+        const stars = Array.from({ length: 5 }, (_, i) => {
+          const filled = (stamps % 5 === 0 && stamps > 0) ? true : i < (stamps % 5);
+          return `<span class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-extrabold border ${filled ? 'gold-gradient text-black border-brand-gold' : 'bg-brand-dark text-stone-600 border-brand-border'}">${filled ? '★' : i + 1}</span>`;
+        }).join('');
+        return `
+          <div class="bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex justify-between">
+              <div><div class="font-bold text-sm">${c.name || 'Guest'}</div><div class="text-xs font-mono text-brand-gold">+91 ${c.phone}</div></div>
+              <span class="px-2 py-0.5 rounded-full bg-brand-surface text-[10px] font-bold">${c.totalVisits || 1} Visits • ₹${c.totalSpent || 0}</span>
+            </div>
+            <div class="bg-brand-dark rounded-xl p-2.5">
+              <div class="flex justify-between text-[10px] text-stone-400 mb-1"><span>Stamps (${stamps})</span><span>Last: ${c.lastVisit || '-'}</span></div>
+              <div class="flex gap-1.5">${stars}</div>
+            </div>
+            <div class="flex justify-between text-xs bg-brand-surface/60 rounded-xl px-3 py-2">
+              <span class="text-stone-400">Cashback:</span>
+              <span class="font-extrabold ${validCb > 0 ? 'text-emerald-400' : 'text-stone-500'}">₹${validCb} ${validCb > 0 ? '(till ' + c.cashbackExpiry + ')' : ''}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="sendOfferToCustomer('${c.phone}')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold"><i class="fa-brands fa-whatsapp mr-1"></i>Send Offer</button>
+              <button onclick="quickBillForCustomer('${c.phone}')" class="py-2 rounded-xl bg-brand-surface border border-brand-gold/40 text-brand-gold text-xs font-bold">+ New Bill</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function sendOfferToCustomer(phone) {
+      const cust = appState.customers[phone];
+      if (!cust) return;
+      const msg = document.getElementById('crm-offer-template').value
+        .replace(/\{name\}/gi, cust.name || 'Friend')
+        .replace(/\{cashback\}/gi, String(getValidCustomerCashback(cust)));
+      openWhatsAppWithText(phone, msg);
+    }
+
+    function quickBillForCustomer(phone) {
+      const cust = appState.customers[phone];
+      switchTab('pos');
+      document.getElementById('order-customer-phone').value = phone;
+      document.getElementById('order-customer-name').value = cust?.name || '';
+      handleCustomerPhoneLookup();
+    }
+
+    function exportCustomersCSV() {
+      const list = Object.values(appState.customers || {});
+      if (!list.length) return showToast('No customers!', true);
+      const rows = [['Name', 'Phone', 'Visits', 'Spent', 'Stamps', 'Valid Cashback', 'Expiry']];
+      list.forEach(c => rows.push([`"${c.name || ''}"`, c.phone, c.totalVisits || 1, c.totalSpent || 0, c.stamps || 0, getValidCustomerCashback(c), c.cashbackExpiry || '-']));
+      downloadCSV(rows, `Gossip_Grub_CRM_${getTodayStr()}.csv`);
+    }
+
+    /* FREE VOICE BILLING ASSISTANT */
+    let speechRecognition = null;
+    function startVoiceBilling() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return showToast('Use Google Chrome for Voice Billing!', true);
+      speechRecognition = new SpeechRec();
+      speechRecognition.lang = 'en-IN';
+      speechRecognition.onstart = () => {
+        document.getElementById('voice-transcript-bar').classList.remove('hidden');
+        document.getElementById('voice-btn-label').textContent = 'Listening...';
+      };
+      speechRecognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById('voice-transcript-text').textContent = `Heard: "${transcript}"`;
+        parseVoiceCommandAndAddItems(transcript);
+      };
+      speechRecognition.onend = () => { document.getElementById('voice-btn-label').textContent = 'Voice Order'; };
+      speechRecognition.start();
+    }
+    function stopVoiceBilling() {
+      if (speechRecognition) try { speechRecognition.stop(); } catch (e) {}
+      document.getElementById('voice-transcript-bar').classList.add('hidden');
+    }
+    function parseVoiceCommandAndAddItems(rawText) {
+      const words = { one: 1, ek: 1, two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, paanch: 5 };
+      const chunks = rawText.toLowerCase().split(/,|and|aur|\+|&/g).map(s => s.trim()).filter(Boolean);
+      let added = 0;
+      chunks.forEach(chunk => {
+        let qty = 1;
+        const m = chunk.match(/\b(\d+|one|ek|two|do|three|teen|four|char|five|paanch)\b/);
+        if (m) qty = isNaN(Number(m[1])) ? (words[m[1]] || 1) : Number(m[1]);
+        const wantsFull = /\bfull\b|\blarge\b|\b2 pcs\b/.test(chunk);
+        let bestItem = null, bestScore = 0;
+        appState.menu.forEach(item => {
+          const tokens = item.name.toLowerCase().replace(/[()&+]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+          let score = 0;
+          tokens.forEach(t => { if (chunk.includes(t) || chunk.includes(t.replace(/s$/, ''))) score += t.length; });
+          if (score > bestScore) { bestScore = score; bestItem = item; }
+        });
+        if (bestItem && bestScore >= 4) {
+          const v = (wantsFull && bestItem.variants.length > 1) ? bestItem.variants[bestItem.variants.length - 1] : bestItem.variants[0];
+          addToCart({ menuId: bestItem.id, name: bestItem.name, variantLabel: bestItem.isMomo ? `${v.label} • Steam` : v.label, unitPrice: v.price, qty });
+          added++;
+        }
+      });
+      if (added) showToast(`Voice added ${added} item(s)!`);
+    }
+
+    /* NAVIGATION, POS & BILLING */
+    let activeCategory = 'ALL', currentCart = [], currentOrderType = 'Dine-in', currentPaymentMode = 'Cash', activeVariantModalState = null;
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabName)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.className = btn.dataset.tab === tabName
+          ? 'nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition gold-gradient text-black shadow-md'
+          : 'nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-brand-card text-stone-300';
+      });
+      if (tabName === 'crm') renderCustomersCRM();
+      if (tabName === 'bills') renderBillsHistory();
+      if (tabName === 'expenses') renderExpenses();
+      if (tabName === 'staff') renderStaffModule();
+      if (tabName === 'production') renderProduction();
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'menu-mgr') renderMenuManager();
+    }
+
+    function updateHeaderStats() {
+      const todaySales = appState.bills.filter(b => b.date === getTodayStr()).reduce((s, b) => s + Number(b.total || 0), 0);
+      document.getElementById('header-today-sales').textContent = `₹${todaySales.toLocaleString('en-IN')}`;
+    }
+
+    function renderPosCategories() {
+      const cats = ['ALL', ...new Set(appState.menu.map(m => m.category))];
+      document.getElementById('pos-category-pills').innerHTML = cats.map(c => `
+        <button onclick="activeCategory='${c.replace(/'/g, "\\'")}'; renderPosCategories(); renderPosMenu();" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border ${c === activeCategory ? 'gold-gradient text-black border-brand-gold' : 'bg-brand-card text-stone-300 border-brand-border'}">${c === 'ALL' ? '✨ All Menu' : c}</button>
+      `).join('');
+    }
+
+    function renderPosMenu() {
+      const q = (document.getElementById('pos-search').value || '').toLowerCase();
+      const list = appState.menu.filter(m => (activeCategory === 'ALL' || m.category === activeCategory) && (!q || m.name.toLowerCase().includes(q)));
+      document.getElementById('pos-menu-grid').innerHTML = list.map(item => {
+        const minP = Math.min(...item.variants.map(v => v.price)), maxP = Math.max(...item.variants.map(v => v.price));
+        const pLabel = minP === maxP ? `₹${minP}` : `₹${minP}–₹${maxP}`;
+        return `
+          <div onclick="handleMenuItemClick('${item.id}')" class="cursor-pointer bg-brand-card hover:bg-brand-surface border border-brand-border hover:border-brand-gold/60 rounded-2xl overflow-hidden flex flex-col justify-between transition">
+            <div class="relative h-24 w-full overflow-hidden border-b border-brand-border/60 flex items-center justify-center bg-brand-surface text-3xl">
+              ${item.image ? `<img src="${item.image}" class="w-full h-full object-cover" />` : (item.emoji || '🍽️')}
+              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-black/80 text-brand-gold font-extrabold text-xs">${pLabel}</span>
+            </div>
+            <div class="p-2.5"><div class="text-[10px] text-stone-400 truncate">${item.category}</div><div class="font-bold text-xs text-brand-cream line-clamp-2">${item.name}</div></div>
+          </div>`;
+      }).join('');
+    }
+
+    function handleMenuItemClick(id) {
+      const item = appState.menu.find(m => m.id === id);
+      if (!item) return;
+      if (item.variants.length === 1 && !item.isMomo && (!item.addons || !item.addons.length)) {
+        addToCart({ menuId: item.id, name: item.name, variantLabel: item.variants[0].label, unitPrice: item.variants[0].price, qty: 1 });
+        return;
+      }
+      activeVariantModalState = { item, selectedVariantIdx: 0, momoPrep: 'Steam', momoPrepPrice: 0, selectedAddonIdx: -1, qty: 1 };
+      document.getElementById('var-modal-title').textContent = item.name;
+      document.getElementById('var-sizes-grid').innerHTML = item.variants.map((v, i) => `
+        <button type="button" onclick="selectModalVariant(${i})" class="var-size-btn py-2 px-3 rounded-xl border text-xs flex justify-between ${i === 0 ? 'border-brand-gold bg-brand-gold/20 text-brand-gold font-extrabold' : 'border-brand-border bg-brand-dark'}">
+          <span>${v.label}</span><span>₹${v.price}</span>
+        </button>`).join('');
+      const momoSec = document.getElementById('var-momo-prep-section');
+      if (item.isMomo) { momoSec.classList.remove('hidden'); momoSec.classList.add('grid'); selectMomoPrep('Steam', 0); } else { momoSec.classList.add('hidden'); momoSec.classList.remove('grid'); }
+      const addSec = document.getElementById('var-addons-section');
+      if (item.addons && item.addons.length) { addSec.classList.remove('hidden'); addSec.classList.add('flex'); renderModalAddons(); } else { addSec.classList.add('hidden'); }
+      document.getElementById('var-modal-qty').textContent = '1';
+      updateModalCalculatedPrice();
+      document.getElementById('modal-variant').classList.remove('hidden');
+    }
+
+    function selectModalVariant(idx) {
+      activeVariantModalState.selectedVariantIdx = idx;
+      document.querySelectorAll('.var-size-btn').forEach((b, i) => {
+        b.className = `var-size-btn py-2 px-3 rounded-xl border text-xs flex justify-between ${i === idx ? 'border-brand-gold bg-brand-gold/20 text-brand-gold font-extrabold' : 'border-brand-border bg-brand-dark'}`;
+      });
+      if (activeVariantModalState.item.addons) renderModalAddons();
+      updateModalCalculatedPrice();
+    }
+
+    function selectMomoPrep(prep, price) {
+      activeVariantModalState.momoPrep = prep; activeVariantModalState.momoPrepPrice = price;
+      document.querySelectorAll('.momo-prep-btn').forEach(b => {
+        b.className = `momo-prep-btn py-2 rounded-xl border text-xs font-bold ${b.dataset.prep === prep ? 'border-brand-gold bg-brand-gold/20 text-brand-gold' : 'border-brand-border bg-brand-dark'}`;
+      });
+      updateModalCalculatedPrice();
+    }
+
+    function getAddonPrice(item, variant, addon) {
+      if (item.isMomo && addon.halfPrice !== undefined) return variant.isFull ? addon.fullPrice : addon.halfPrice;
+      if (item.isSpringRoll && addon.perRoll !== undefined) return addon.perRoll * (variant.rolls || 1);
+      return addon.price || 0;
+    }
+
+    function renderModalAddons() {
+      const { item, selectedVariantIdx, selectedAddonIdx } = activeVariantModalState;
+      const v = item.variants[selectedVariantIdx];
+      let html = `<button type="button" onclick="activeVariantModalState.selectedAddonIdx=-1; renderModalAddons(); updateModalCalculatedPrice();" class="py-2 px-3 rounded-xl border text-xs flex justify-between ${selectedAddonIdx === -1 ? 'border-brand-gold bg-brand-gold/20 text-brand-gold font-bold' : 'border-brand-border bg-brand-dark'}"><span>No Extra Gravy</span><span>₹0</span></button>`;
+      item.addons.forEach((a, i) => {
+        const p = getAddonPrice(item, v, a);
+        html += `<button type="button" onclick="activeVariantModalState.selectedAddonIdx=${i}; renderModalAddons(); updateModalCalculatedPrice();" class="py-2 px-3 rounded-xl border text-xs flex justify-between ${selectedAddonIdx === i ? 'border-brand-gold bg-brand-gold/20 text-brand-gold font-bold' : 'border-brand-border bg-brand-dark'}"><span>${a.label}</span><span>+₹${p}</span></button>`;
+      });
+      document.getElementById('var-addons-grid').innerHTML = html;
+    }
+
+    function changeModalQty(d) {
+      activeVariantModalState.qty = Math.max(1, activeVariantModalState.qty + d);
+      document.getElementById('var-modal-qty').textContent = activeVariantModalState.qty;
+      updateModalCalculatedPrice();
+    }
+
+    function updateModalCalculatedPrice() {
+      const { item, selectedVariantIdx, momoPrepPrice, selectedAddonIdx, qty } = activeVariantModalState;
+      const v = item.variants[selectedVariantIdx];
+      let p = v.price + (item.isMomo ? momoPrepPrice : 0);
+      if (selectedAddonIdx >= 0) p += getAddonPrice(item, v, item.addons[selectedAddonIdx]);
+      document.getElementById('var-modal-price').textContent = `₹${p * qty}`;
+    }
+
+    function confirmAddVariantToCart() {
+      const { item, selectedVariantIdx, momoPrep, momoPrepPrice, selectedAddonIdx, qty } = activeVariantModalState;
+      const v = item.variants[selectedVariantIdx];
+      let p = v.price; const tags = [v.label];
+      if (item.isMomo) { p += momoPrepPrice; tags.push(momoPrep); }
+      if (selectedAddonIdx >= 0) { const a = item.addons[selectedAddonIdx]; p += getAddonPrice(item, v, a); tags.push(a.label.replace(/\s*\(.*?\)/g, '')); }
+      addToCart({ menuId: item.id, name: item.name, variantLabel: tags.join(' • '), unitPrice: p, qty });
+      closeModal('modal-variant');
+    }
+
+    function openCustomItemModal() { document.getElementById('modal-custom-item').classList.remove('hidden'); }
+    function addCustomItemToCart() {
+      const name = document.getElementById('custom-item-name').value.trim();
+      const price = Number(document.getElementById('custom-item-price').value);
+      const qty = Math.max(1, Number(document.getElementById('custom-item-qty').value) || 1);
+      if (!name || price <= 0) return showToast('Enter valid item & price', true);
+      addToCart({ menuId: 'c-' + Date.now(), name, variantLabel: 'Custom', unitPrice: price, qty });
+      closeModal('modal-custom-item');
+    }
+
+    function addToCart(entry) {
+      const idx = currentCart.findIndex(c => c.menuId === entry.menuId && c.variantLabel === entry.variantLabel && c.unitPrice === entry.unitPrice);
+      if (idx >= 0) currentCart[idx].qty += entry.qty; else currentCart.push(entry);
+      renderCart();
+      showToast(`Added: ${entry.name}`);
+    }
+
+    function updateCartQty(idx, d) {
+      currentCart[idx].qty += d;
+      if (currentCart[idx].qty <= 0) currentCart.splice(idx, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      currentCart = []; activeHeldOrderId = null; redeemLoyaltyApplied = false;
+      document.getElementById('cart-discount').value = '0';
+      document.getElementById('order-note').value = '';
+      document.getElementById('order-customer-name').value = '';
+      document.getElementById('order-customer-phone').value = '';
+      document.getElementById('pos-loyalty-box').classList.add('hidden');
+      renderHeldOrdersBar(); renderCart();
+    }
+
+    function setOrderType(t) {
+      currentOrderType = t;
+      document.getElementById('btn-type-dinein').className = t === 'Dine-in' ? 'py-1.5 rounded-lg text-xs font-bold bg-brand-gold text-black' : 'py-1.5 rounded-lg text-xs font-bold text-stone-400';
+      document.getElementById('btn-type-takeaway').className = t === 'Takeaway' ? 'py-1.5 rounded-lg text-xs font-bold bg-brand-gold text-black' : 'py-1.5 rounded-lg text-xs font-bold text-stone-400';
+    }
+
+    function setPaymentMode(m) {
+      currentPaymentMode = m;
+      ['Cash', 'Online', 'Card'].forEach(x => {
+        document.getElementById('pay-mode-' + x).className = x === m ? 'pay-mode-btn py-2 rounded-xl border border-brand-gold bg-brand-gold/20 text-brand-gold text-xs font-bold' : 'pay-mode-btn py-2 rounded-xl border border-brand-border bg-brand-dark text-stone-400 text-xs font-bold';
+      });
+    }
+
+    function renderCart() {
+      const totalItems = currentCart.reduce((s, c) => s + c.qty, 0);
+      document.getElementById('cart-count-badge').textContent = totalItems;
+      document.getElementById('mob-cart-count').textContent = totalItems;
+      document.getElementById('cart-items-list').innerHTML = !currentCart.length
+        ? `<div class="py-8 text-center text-stone-500 text-xs">Tap items or press 🎤 Voice Order</div>`
+        : currentCart.map((c, i) => `
+          <div class="bg-brand-dark border border-brand-border/80 rounded-xl p-2 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1"><div class="font-bold text-xs truncate">${c.name}</div><div class="text-[11px] text-brand-gold truncate">${c.variantLabel} • ₹${c.unitPrice}</div></div>
+            <div class="flex items-center gap-1"><button onclick="updateCartQty(${i},-1)" class="w-6 h-6 rounded bg-brand-surface font-bold text-xs">-</button><span class="w-5 text-center text-xs font-bold">${c.qty}</span><button onclick="updateCartQty(${i},1)" class="w-6 h-6 rounded bg-brand-surface font-bold text-xs">+</button></div>
+            <div class="w-11 text-right font-extrabold text-xs">₹${c.unitPrice * c.qty}</div>
+          </div>`).join('');
+
+      const subtotal = currentCart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      const phone = sanitizePhone(document.getElementById('order-customer-phone').value);
+      const validCb = getValidCustomerCashback(phone.length === 10 ? appState.customers[phone] : null);
+      if (redeemLoyaltyApplied && subtotal < LOYALTY_MIN_REDEEM_BILL) redeemLoyaltyApplied = false;
+      const loyaltyUsed = (redeemLoyaltyApplied && validCb > 0 && subtotal >= LOYALTY_MIN_REDEEM_BILL) ? Math.min(validCb, subtotal) : 0;
+
+      const lRow = document.getElementById('cart-loyalty-row');
+      if (loyaltyUsed > 0) { lRow.classList.remove('hidden'); lRow.classList.add('flex'); document.getElementById('cart-loyalty-used').textContent = `-₹${loyaltyUsed}`; }
+      else { lRow.classList.add('hidden'); }
+
+      const disc = Math.max(0, Number(document.getElementById('cart-discount').value) || 0);
+      const total = Math.max(0, subtotal - loyaltyUsed - disc);
+      document.getElementById('cart-subtotal').textContent = `₹${subtotal}`;
+      document.getElementById('cart-total').textContent = `₹${total}`;
+      document.getElementById('mob-cart-total').textContent = `₹${total}`;
+      document.getElementById('cart-cashback-earn').textContent = `+₹${Math.round(total * LOYALTY_PERCENT)}`;
+    }
+
+    function renderHeldOrdersBar() {
+      document.getElementById('held-orders-count').textContent = heldOrders.length;
+      document.getElementById('held-orders-list').innerHTML = !heldOrders.length
+        ? `<span class="text-[11px] text-stone-400">No tables on hold</span>`
+        : heldOrders.map(h => `
+          <div class="flex items-center gap-1 rounded-xl border px-2.5 py-1 shrink-0 ${h.id === activeHeldOrderId ? 'bg-brand-gold text-black font-extrabold' : 'bg-brand-dark border-amber-500/40'}">
+            <button onclick="resumeHeldOrder('${h.id}')" class="text-[11px]"><b>${h.tableOrToken}</b> • ₹${h.total}</button>
+            <button onclick="discardHeldOrder('${h.id}')" class="ml-1 text-[10px] text-rose-400"><i class="fa-solid fa-xmark"></i></button>
+          </div>`).join('');
+    }
+
+    function holdCurrentOrder(printKot) {
+      if (!currentCart.length) return showToast('Cart is empty!', true);
+      const subtotal = currentCart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      const tableLabel = document.getElementById('order-table-token').value.trim() || `Table #${heldOrders.length + 1}`;
+      const payload = { id: activeHeldOrderId || 'HOLD-' + Date.now(), orderType: currentOrderType, tableOrToken: tableLabel, customerPhone: document.getElementById('order-customer-phone').value.trim(), customerName: document.getElementById('order-customer-name').value.trim(), note: document.getElementById('order-note').value.trim(), discount: Number(document.getElementById('cart-discount').value) || 0, items: JSON.parse(JSON.stringify(currentCart)), total: subtotal };
+      const idx = heldOrders.findIndex(h => h.id === payload.id);
+      if (idx >= 0) heldOrders[idx] = payload; else heldOrders.unshift(payload);
+      saveHeldOrders();
+      if (printKot) openReceiptModal({ ...payload, date: getTodayStr(), time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) }, true);
+      clearCart();
+      showToast(`Parked ${tableLabel} (Synced live!)`);
+    }
+
+    function resumeHeldOrder(id) {
+      const h = heldOrders.find(x => x.id === id);
+      if (!h) return;
+      activeHeldOrderId = h.id; setOrderType(h.orderType || 'Dine-in');
+      document.getElementById('order-table-token').value = h.tableOrToken;
+      document.getElementById('order-customer-phone').value = h.customerPhone || '';
+      document.getElementById('order-customer-name').value = h.customerName || '';
+      document.getElementById('order-note').value = h.note || '';
+      document.getElementById('cart-discount').value = h.discount || 0;
+      currentCart = JSON.parse(JSON.stringify(h.items || []));
+      handleCustomerPhoneLookup(); renderHeldOrdersBar(); renderCart();
+    }
+
+    function discardHeldOrder(id) {
+      heldOrders = heldOrders.filter(h => h.id !== id);
+      if (activeHeldOrderId === id) clearCart();
+      saveHeldOrders(); renderHeldOrdersBar();
+    }
+
+    function completeAndSaveBill(shouldPrint) {
+      if (!currentCart.length) return showToast('Add items first!', true);
+      const subtotal = currentCart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      const phone = sanitizePhone(document.getElementById('order-customer-phone').value);
+      const custName = document.getElementById('order-customer-name').value.trim();
+      const existing = phone.length === 10 ? appState.customers[phone] : null;
+      const validCb = getValidCustomerCashback(existing);
+      const loyaltyUsed = (redeemLoyaltyApplied && validCb > 0 && subtotal >= LOYALTY_MIN_REDEEM_BILL) ? Math.min(validCb, subtotal) : 0;
+      const disc = Math.max(0, Number(document.getElementById('cart-discount').value) || 0);
+      const total = Math.max(0, subtotal - loyaltyUsed - disc);
+      const cbEarned = Math.round(total * LOYALTY_PERCENT);
+      const today = getTodayStr();
+
+      if (phone.length === 10) {
+        appState.customers[phone] = {
+          phone, name: custName || existing?.name || 'Guest',
+          stamps: (existing?.stamps || 0) + 1,
+          totalVisits: (existing?.totalVisits || 0) + 1,
+          totalSpent: (existing?.totalSpent || 0) + total,
+          cashbackBalance: Math.max(0, validCb - loyaltyUsed) + cbEarned,
+          cashbackExpiry: addDaysToDateStr(today, LOYALTY_VALID_DAYS),
+          lastVisit: today
+        };
+      }
+
+      const bill = {
+        id: 'GG-' + appState.billCounter++, date: today,
+        time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        timestamp: Date.now(), orderType: currentOrderType,
+        tableOrToken: document.getElementById('order-table-token').value.trim() || 'Counter',
+        customerPhone: phone.length === 10 ? phone : '', customerName: custName || existing?.name || '',
+        note: document.getElementById('order-note').value.trim(), paymentMode: currentPaymentMode,
+        items: JSON.parse(JSON.stringify(currentCart)), subtotal, loyaltyRedeemed: loyaltyUsed, discount: disc, total
+      };
+
+      if (activeHeldOrderId) { heldOrders = heldOrders.filter(h => h.id !== activeHeldOrderId); saveHeldOrders(); }
+      appState.bills.unshift(bill);
+      saveState(); clearCart();
+      showToast(`Bill ${bill.id} saved (₹${total})!`);
+      if (shouldPrint || phone.length === 10) openReceiptModal(bill, false);
+    }
+
+    function printCurrentKOT() {
+      if (!currentCart.length) return showToast('Cart empty!', true);
+      openReceiptModal({ date: getTodayStr(), time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), orderType: currentOrderType, tableOrToken: document.getElementById('order-table-token').value || 'Order', note: document.getElementById('order-note').value, items: currentCart }, true);
+    }
+
+    function openReceiptModal(bill, isKot) {
+      const area = document.getElementById('print-area');
+      const waBtn = document.getElementById('btn-share-bill-whatsapp');
+      if (isKot) {
+        waBtn.classList.add('hidden');
+        area.innerHTML = `<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px"><b>*** KOT ***</b><br>${bill.tableOrToken} (${bill.time})</div>${bill.items.map(i => `<div><b>${i.qty}x ${i.name}</b> [${i.variantLabel}]</div>`).join('')}`;
+      } else {
+        lastCompletedBillForWhatsApp = bill;
+        if (bill.customerPhone) waBtn.classList.remove('hidden'); else waBtn.classList.add('hidden');
+        const cust = bill.customerPhone ? appState.customers[bill.customerPhone] : null;
+        area.innerHTML = `<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:4px"><b>GOSSIP &amp; GRUB</b><br>Pure Veg • Shahdara<br>Bill: ${bill.id} | ${bill.date}</div><div style="margin:4px 0;border-bottom:1px dashed #000;padding-bottom:4px">${bill.items.map(i => `<div style="display:flex;justify-content:space-between"><span>${i.qty}x ${i.name}</span><span>₹${i.unitPrice * i.qty}</span></div>`).join('')}</div><div style="font-weight:bold;display:flex;justify-content:space-between"><span>TOTAL (${bill.paymentMode})</span><span>₹${bill.total}</span></div>${cust ? `<div style="margin-top:5px;border:1px dashed #000;padding:3px;text-align:center;font-size:9.5px">Stamps: <b>${cust.stamps}</b> | Cashback: <b>₹${cust.cashbackBalance}</b><br>Valid till ${cust.cashbackExpiry} (Min ₹250)</div>` : ''}<div style="text-align:center;margin-top:6px">Thank You! 😊</div>`;
+      }
+      document.getElementById('modal-print').classList.remove('hidden');
+    }
+
+    /* BILLS, EXPENSES, STAFF, PRODUCTION, DASHBOARD & MENU */
+    function renderBillsHistory() {
+      const list = appState.bills;
+      document.getElementById('bills-kpi-total').textContent = `₹${list.reduce((s, b) => s + b.total, 0)}`;
+      document.getElementById('bills-kpi-count').textContent = `${list.length} Bills`;
+      document.getElementById('bills-kpi-cash').textContent = `₹${list.filter(b => b.paymentMode === 'Cash').reduce((s, b) => s + b.total, 0)}`;
+      document.getElementById('bills-kpi-online').textContent = `₹${list.filter(b => b.paymentMode !== 'Cash').reduce((s, b) => s + b.total, 0)}`;
+      document.getElementById('bills-kpi-split').textContent = `${list.filter(b => b.orderType === 'Dine-in').length} / ${list.filter(b => b.orderType === 'Takeaway').length}`;
+      document.getElementById('bills-table-body').innerHTML = list.map(b => `
+        <tr><td class="p-3 font-bold text-brand-gold">${b.id}</td><td class="p-3">${b.date} ${b.time}</td><td class="p-3">${b.tableOrToken} ${b.customerPhone ? '(' + b.customerPhone + ')' : ''}</td><td class="p-3">${(b.items || []).map(i => i.qty + 'x ' + i.name).join(', ')}</td><td class="p-3">${b.paymentMode}</td><td class="p-3 text-right font-bold">₹${b.total}</td><td class="p-3 text-right"><button onclick="openReceiptModal(appState.bills.find(x=>x.id==='${b.id}'),false)" class="text-brand-gold mr-2"><i class="fa-solid fa-print"></i></button><button onclick="appState.bills=appState.bills.filter(x=>x.id!=='${b.id}');saveState();renderBillsHistory();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+    }
+    function exportBillsCSV() {
+      const rows = [['Bill', 'Date', 'Customer', 'Phone', 'Mode', 'Total']];
+      appState.bills.forEach(b => rows.push([b.id, b.date, `"${b.customerName || ''}"`, b.customerPhone || '', b.paymentMode, b.total]));
+      downloadCSV(rows, `Sales_${getTodayStr()}.csv`);
+    }
+    function downloadCSV(rows, fn) {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }));
+      link.download = fn; link.click();
+    }
+
+    function saveExpense() {
+      const amount = Number(document.getElementById('exp-amount').value);
+      if (amount <= 0) return showToast('Enter amount!', true);
+      appState.expenses.unshift({ id: 'EXP-' + Date.now(), category: document.getElementById('exp-category').value, amount, date: document.getElementById('exp-date').value || getTodayStr(), notes: document.getElementById('exp-notes').value, paymentMode: document.querySelector('input[name="exp-pay-mode"]:checked').value });
+      document.getElementById('exp-amount').value = ''; document.getElementById('exp-notes').value = '';
+      saveState(); renderExpenses(); showToast('Expense saved!');
+    }
+    function renderExpenses() {
+      const today = getTodayStr(), m = getCurrentMonthStr();
+      document.getElementById('exp-kpi-today').textContent = `₹${appState.expenses.filter(e => e.date === today).reduce((s, e) => s + e.amount, 0)}`;
+      document.getElementById('exp-kpi-week').textContent = `₹${appState.expenses.slice(0, 30).reduce((s, e) => s + e.amount, 0)}`;
+      document.getElementById('exp-kpi-month').textContent = `₹${appState.expenses.filter(e => e.date.startsWith(m)).reduce((s, e) => s + e.amount, 0)}`;
+      document.getElementById('exp-table-body').innerHTML = appState.expenses.map(e => `<tr><td class="p-3">${e.date}</td><td class="p-3 text-brand-gold font-bold">${e.category}</td><td class="p-3">${e.notes || '-'}</td><td class="p-3">${e.paymentMode}</td><td class="p-3 text-right font-bold text-rose-400">₹${e.amount}</td><td class="p-3 text-right"><button onclick="appState.expenses=appState.expenses.filter(x=>x.id!=='${e.id}');saveState();renderExpenses();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+    }
+
+    function openAddStaffModal() { document.getElementById('modal-add-staff').classList.remove('hidden'); }
+    function saveNewStaff() {
+      const name = document.getElementById('new-staff-name').value.trim(), salary = Number(document.getElementById('new-staff-salary').value);
+      if (!name || salary <= 0) return;
+      appState.staff.push({ id: 'STF-' + Date.now(), name, role: document.getElementById('new-staff-role').value || 'Staff', monthlySalary: salary });
+      saveState(); closeModal('modal-add-staff'); renderStaffModule();
+    }
+    function markAttendance(id, status) {
+      const d = document.getElementById('staff-att-date').value || getTodayStr();
+      if (!appState.attendance[d]) appState.attendance[d] = {};
+      appState.attendance[d][id] = status; saveState(); renderStaffModule();
+    }
+    function openFineModal(id) { document.getElementById('fine-staff-id').innerHTML = appState.staff.map(s => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${s.name}</option>`).join(''); document.getElementById('modal-fine').classList.remove('hidden'); }
+    function saveStaffFine() {
+      appState.fines.unshift({ id: 'FIN-' + Date.now(), staffId: document.getElementById('fine-staff-id').value, amount: Number(document.getElementById('fine-amount').value), date: getTodayStr(), reason: document.getElementById('fine-reason').value });
+      saveState(); closeModal('modal-fine'); renderStaffModule();
+    }
+    function openPayoutModal(id) { document.getElementById('payout-staff-id').innerHTML = appState.staff.map(s => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${s.name}</option>`).join(''); document.getElementById('modal-payout').classList.remove('hidden'); }
+    function saveStaffPayout() {
+      appState.payouts.unshift({ id: 'PAY-' + Date.now(), staffId: document.getElementById('payout-staff-id').value, amount: Number(document.getElementById('payout-amount').value), date: getTodayStr(), note: document.getElementById('payout-note').value });
+      saveState(); closeModal('modal-payout'); renderStaffModule();
+    }
+    function renderStaffModule() {
+      const d = document.getElementById('staff-att-date').value || getTodayStr();
+      const m = document.getElementById('staff-month-picker').value || getCurrentMonthStr();
+      const dayAtt = appState.attendance[d] || {};
+      document.getElementById('staff-attendance-cards').innerHTML = appState.staff.map(s => `
+        <div class="bg-brand-dark border border-brand-border rounded-xl p-3 flex flex-col gap-2">
+          <div class="flex justify-between font-bold text-xs"><span>${s.name}</span><span class="text-brand-gold">${dayAtt[s.id] || 'Unmarked'}</span></div>
+          <div class="grid grid-cols-4 gap-1">${['Present', 'Half Day', 'Leave', 'Absent'].map(st => `<button onclick="markAttendance('${s.id}','${st}')" class="py-1 rounded border text-[10px] font-bold ${dayAtt[s.id] === st ? 'border-brand-gold bg-brand-gold/20 text-brand-gold' : 'border-brand-border'}">${st}</button>`).join('')}</div>
+        </div>`).join('');
+      document.getElementById('staff-payroll-body').innerHTML = appState.staff.map(s => {
+        let p = 0, hd = 0, l = 0, a = 0;
+        Object.entries(appState.attendance || {}).forEach(([k, v]) => { if (k.startsWith(m) && v[s.id]) { if (v[s.id] === 'Present') p++; else if (v[s.id] === 'Half Day') hd++; else if (v[s.id] === 'Leave') l++; else a++; } });
+        const earned = Math.round((p + hd * 0.5 + l) * (s.monthlySalary / 30));
+        const fines = appState.fines.filter(f => f.staffId === s.id && f.date.startsWith(m)).reduce((x, f) => x + f.amount, 0);
+        const paid = appState.payouts.filter(x => x.staffId === s.id && x.date.startsWith(m)).reduce((x, y) => x + y.amount, 0);
+        return `<tr><td class="p-3 font-bold">${s.name}</td><td class="p-3">₹${s.monthlySalary}</td><td class="p-3">${p}P/${hd}HD/${l}L/${a}A</td><td class="p-3 text-right">₹${earned}</td><td class="p-3 text-right text-rose-400">-₹${fines}</td><td class="p-3 text-right text-sky-400">-₹${paid}</td><td class="p-3 text-right font-extrabold text-brand-gold">₹${Math.max(0, earned - fines - paid)}</td><td class="p-3 text-right"><button onclick="openFineModal('${s.id}')" class="px-2 py-0.5 bg-rose-500/20 text-rose-300 rounded text-[10px] mr-1">+Fine</button><button onclick="openPayoutModal('${s.id}')" class="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 rounded text-[10px]">+Pay</button></td></tr>`;
+      }).join('');
+    }
+
+    function saveProduction() {
+      const item = document.getElementById('prod-item').value.trim(), qty = Number(document.getElementById('prod-qty').value);
+      if (!item || qty <= 0) return;
+      appState.production.unshift({ id: 'PRD-' + Date.now(), date: document.getElementById('prod-date').value || getTodayStr(), item, qty, unit: document.getElementById('prod-unit').value, note: document.getElementById('prod-note').value });
+      document.getElementById('prod-item').value = ''; document.getElementById('prod-qty').value = '';
+      saveState(); renderProduction(); showToast('Production saved!');
+    }
+    function renderProduction() {
+      document.getElementById('prod-table-body').innerHTML = appState.production.map(p => `<tr><td class="p-3">${p.date}</td><td class="p-3 font-bold">${p.item}</td><td class="p-3 text-right text-brand-gold font-bold">${p.qty} ${p.unit}</td><td class="p-3 text-right">-</td><td class="p-3">${p.note || '-'}</td><td class="p-3 text-right"><button onclick="appState.production=appState.production.filter(x=>x.id!=='${p.id}');saveState();renderProduction();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+    }
+
+    function renderDashboard() {
+      const t = getTodayStr(), m = getCurrentMonthStr();
+      const tS = appState.bills.filter(b => b.date === t).reduce((s, b) => s + b.total, 0);
+      const tE = appState.expenses.filter(e => e.date === t).reduce((s, e) => s + e.amount, 0);
+      const mS = appState.bills.filter(b => b.date.startsWith(m)).reduce((s, b) => s + b.total, 0);
+      const mE = appState.expenses.filter(e => e.date.startsWith(m)).reduce((s, e) => s + e.amount, 0);
+      document.getElementById('dash-today-sales').textContent = `₹${tS}`;
+      document.getElementById('dash-today-exp').textContent = `₹${tE}`;
+      document.getElementById('dash-today-pnl').textContent = `₹${tS - tE}`;
+      document.getElementById('dash-month-sales').textContent = `₹${mS}`;
+      document.getElementById('dash-month-exp').textContent = `₹${mE}`;
+      document.getElementById('dash-monthly-pnl-body').innerHTML = `<tr><td class="p-3 font-bold">${m}</td><td class="p-3 text-right">${appState.bills.filter(b => b.date.startsWith(m)).length}</td><td class="p-3 text-right text-brand-gold font-bold">₹${mS}</td><td class="p-3 text-right text-rose-400">₹${mE}</td><td class="p-3 text-right">₹0</td><td class="p-3 text-right font-extrabold text-emerald-400">₹${mS - mE}</td></tr>`;
+    }
+
+    function renderMenuManager() {
+      document.getElementById('menu-mgr-grid').innerHTML = appState.menu.map(item => `
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-3 flex items-center gap-3">
+          <div class="w-14 h-14 rounded-xl bg-brand-dark flex items-center justify-center text-2xl overflow-hidden">${item.image ? `<img src="${item.image}" class="w-full h-full object-cover" />` : (item.emoji || '🍽️')}</div>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-xs truncate">${item.name}</div>
+            <label class="cursor-pointer inline-block mt-1.5 px-2.5 py-1 rounded bg-brand-surface text-brand-gold text-[10px] font-bold">Upload Photo<input type="file" accept="image/*" onchange="uploadItemPhoto('${item.id}',event)" class="hidden" /></label>
+          </div>
+        </div>`).join('');
+    }
+    function uploadItemPhoto(id, ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+          c.getContext('2d').drawImage(img, 0, 0, 200, 200);
+          const item = appState.menu.find(m => m.id === id);
+          if (item) { item.image = c.toDataURL('image/jpeg', 0.7); saveState(); renderMenuManager(); renderPosMenu(); }
+        };
+        img.src = e.target.result;
+      };
+      r.readAsDataURL(f);
+    }
+    function openNewMenuItemModal() { document.getElementById('modal-new-menu').classList.remove('hidden'); }
+    function saveNewMenuItem() {
+      const name = document.getElementById('new-dish-name').value.trim(), p1 = Number(document.getElementById('new-dish-price1').value), p2 = Number(document.getElementById('new-dish-price2').value);
+      if (!name || p1 <= 0) return;
+      appState.menu.unshift({ id: 'd-' + Date.now(), name, category: document.getElementById('new-dish-cat').value, emoji: '🍽️', image: '', variants: p2 > 0 ? [{ label: 'Half', price: p1 }, { label: 'Full', price: p2 }] : [{ label: 'Regular', price: p1 }] });
+      saveState(); closeModal('modal-new-menu'); renderMenuManager(); renderPosCategories(); renderPosMenu();
+    }
+
+    function downloadFullBackupJSON() {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }));
+      link.download = `Gossip_Grub_Backup_${getTodayStr()}.json`; link.click();
+    }
+    function importFullBackupJSON(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => { appState = { ...appState, ...JSON.parse(e.target.result) }; saveState(); refreshAllViews(); showToast('Backup restored!'); };
+      r.readAsText(f);
+    }
+
+    function refreshAllViews() {
+      renderPosCategories(); renderPosMenu(); renderHeldOrdersBar(); renderCart(); updateHeaderStats();
+    }
+
+    window.onload = function () {
+      loadState();
+      const t = getTodayStr();
+      document.getElementById('exp-date').value = t;
+      document.getElementById('staff-att-date').value = t;
+      document.getElementById('staff-month-picker').value = getCurrentMonthStr();
+      document.getElementById('prod-date').value = t;
+      refreshAllViews();
+      switchTab('pos');
+      initFirebaseSync();
+    };
+  </script>
+</body>
+</html>
