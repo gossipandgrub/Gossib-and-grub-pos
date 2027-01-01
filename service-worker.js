@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gossip-grub-v1';
+const CACHE_NAME = 'gossip-grub-v2';
 const ASSETS = [
   './',
   './index.html',
