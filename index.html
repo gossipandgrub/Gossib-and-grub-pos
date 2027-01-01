@@ -5,39 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gossip & Grub POS</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #f1f5f9; color: #0f172a; padding-bottom: 70px; }
+    body { background: #f1f5f9; color: #0f172a; padding-bottom: 80px; }
     header { background: #0f172a; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
     header h1 { font-size: 18px; }
-    .badge { background: #f59e0b; color: #000; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .badge { background: #f59e0b; color: #000; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     nav { display: flex; background: #fff; border-bottom: 1px solid #cbd5e1; overflow-x: auto; position: sticky; top: 50px; z-index: 99; }
-    nav button { flex: 1; padding: 12px 10px; border: none; background: none; font-weight: 600; color: #475569; cursor: pointer; white-space: nowrap; font-size: 14px; }
+    nav button { flex: 1; padding: 12px 10px; border: none; background: none; font-weight: 600; color: #475569; cursor: pointer; white-space: nowrap; font-size: 13px; }
     nav button.active { color: #ea580c; border-bottom: 3px solid #ea580c; }
-    .tab { display: none; padding: 14px; max-width: 900px; margin: auto; }
+    .tab { display: none; padding: 12px; max-width: 960px; margin: auto; }
     .tab.active { display: block; }
-    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
-    .item-btn { background: #fff7ed; border: 1px solid #fdba74; border-radius: 10px; padding: 10px; text-align: left; cursor: pointer; transition: 0.1s; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .cat-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .cat-btn { padding: 6px 12px; border-radius: 20px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .cat-btn.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+    .item-btn { background: #fff7ed; border: 1px solid #fdba74; border-radius: 10px; padding: 10px; text-align: left; cursor: pointer; }
     .item-btn:active { transform: scale(0.97); }
-    .item-btn .name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
-    .item-btn .price { color: #ea580c; font-weight: 700; font-size: 14px; }
-    .btn { background: #ea580c; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+    .item-btn .name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    .item-btn .price { color: #ea580c; font-weight: 700; font-size: 12px; }
+    .btn { background: #ea580c; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
     .btn-dark { background: #1e293b; color: #fff; }
     .btn-green { background: #16a34a; color: #fff; }
     .btn-red { background: #dc2626; color: #fff; }
-    .btn-sm { padding: 5px 9px; font-size: 12px; }
-    input, select { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 8px; font-size: 13px; }
     .row { display: flex; gap: 8px; align-items: center; }
     .row > * { flex: 1; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 8px 6px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-    .total-box { font-size: 20px; font-weight: 800; color: #0f172a; display: flex; justify-content: space-between; margin: 10px 0; }
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-    .stat-card { background: #fff; padding: 14px; border-radius: 12px; border-left: 4px solid #ea580c; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .stat-card .lbl { font-size: 12px; color: #64748b; }
-    .stat-card .val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 5px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .total-box { font-size: 19px; font-weight: 800; display: flex; justify-content: space-between; margin: 8px 0; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-card { background: #fff; padding: 12px; border-radius: 12px; border-left: 4px solid #ea580c; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .stat-card .lbl { font-size: 11px; color: #64748b; }
+    .stat-card .val { font-size: 19px; font-weight: 800; margin-top: 2px; }
+    /* Modal */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal { background: #fff; width: 100%; max-width: 380px; border-radius: 14px; padding: 16px; }
+    .modal h3 { margin-bottom: 10px; font-size: 16px; }
+    .opt-btn { display: block; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-weight: 600; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -49,167 +57,172 @@
 
 <nav>
   <button class="active" onclick="showTab('pos', this)">Billing</button>
-  <button onclick="showTab('held', this)">Held Orders (<span id="heldCount">0</span>)</button>
+  <button onclick="showTab('customers', this)">Customers</button>
+  <button onclick="showTab('bills', this)">Bills</button>
   <button onclick="showTab('expenses', this)">Expenses</button>
   <button onclick="showTab('staff', this)">Staff</button>
-  <button onclick="showTab('reports', this)">Reports</button>
-  <button onclick="showTab('settings', this)">Menu & Sync</button>
+  <button onclick="showTab('sync', this)">Menu & Sync</button>
 </nav>
 
 <!-- 1. BILLING TAB -->
 <div id="pos" class="tab active">
   <div class="card">
     <div class="row">
-      <input type="text" id="custPhone" placeholder="Customer Phone (10 digit)" />
-      <input type="text" id="tableNo" placeholder="Table / Takeaway" value="Table 1" />
+      <input type="text" id="custPhone" placeholder="Customer Phone (10 digit)" oninput="lookupCustomer()" />
+      <input type="text" id="custName" placeholder="Customer Name" />
     </div>
+    <div id="custHint" style="font-size:12px; color:#16a34a; margin-bottom:8px; display:none;"></div>
+    <div class="row">
+      <select id="orderType">
+        <option>Dine-in</option>
+        <option>Takeaway</option>
+      </select>
+      <input type="text" id="tableOrToken" value="Table #1" placeholder="Table / Counter" />
+    </div>
+    <div class="cat-bar" id="catBar"></div>
     <div class="grid" id="menuGrid"></div>
   </div>
 
   <div class="card">
     <h3>Current Bill</h3>
     <table id="cartTable">
-      <thead><tr><th>Item</th><th>Qty</th><th>Amt</th><th></th></tr></thead>
+      <thead><tr><th>Item</th><th>Qty</th><th>₹</th><th></th></tr></thead>
       <tbody></tbody>
     </table>
+    <div class="row" style="margin-top:8px;">
+      <input type="number" id="discountAmt" placeholder="Discount (₹)" value="0" oninput="renderCart()" />
+      <input type="number" id="redeemAmt" placeholder="Redeem Cashback (₹)" value="0" oninput="renderCart()" />
+    </div>
     <div class="total-box">
       <span>Total:</span>
       <span>₹<span id="cartTotal">0</span></span>
     </div>
-    <div style="font-size:13px; color:#16a34a; margin-bottom:10px;">
-      5% Cashback Reward: ₹<span id="cashbackAmt">0</span>
+    <div style="font-size:12px; color:#16a34a; margin-bottom:8px;">
+      5% Cashback on this bill: ₹<span id="cashbackEarn">0</span>
     </div>
     <div class="row">
-      <button class="btn btn-dark" onclick="holdOrder()">Hold Table</button>
-      <button class="btn btn-green" onclick="completeOrder('Cash')">Paid Cash</button>
-      <button class="btn" onclick="completeOrder('UPI')">Paid UPI</button>
+      <button class="btn btn-green" onclick="completeBill('Cash')">Paid Cash</button>
+      <button class="btn" onclick="completeBill('Online')">Paid Online</button>
     </div>
     <button class="btn btn-dark" style="width:100%; margin-top:8px;" onclick="sendWhatsApp()">Send Bill on WhatsApp</button>
   </div>
 </div>
 
-<!-- 2. HELD ORDERS TAB -->
-<div id="held" class="tab">
+<!-- 2. CUSTOMERS & CASHBACK TAB -->
+<div id="customers" class="tab">
   <div class="card">
-    <h3>Held Table Orders</h3>
-    <div id="heldList" style="margin-top:10px;"></div>
+    <h3>Customer Cashback Directory</h3>
+    <input type="text" id="custSearch" placeholder="Search name or phone..." oninput="renderCustomers()" />
+    <table>
+      <thead><tr><th>Name / Phone</th><th>Visits</th><th>Spent</th><th>Cashback</th></tr></thead>
+      <tbody id="custList"></tbody>
+    </table>
   </div>
 </div>
 
-<!-- 3. EXPENSES TAB -->
+<!-- 3. BILLS & REPORTS TAB -->
+<div id="bills" class="tab">
+  <div class="stats">
+    <div class="stat-card"><div class="lbl">Today Sales</div><div class="val">₹<span id="repSales">0</span></div></div>
+    <div class="stat-card"><div class="lbl">Today Expenses</div><div class="val">₹<span id="repExp">0</span></div></div>
+    <div class="stat-card"><div class="lbl">Total Bills Saved</div><div class="val"><span id="repCount">0</span></div></div>
+    <div class="stat-card"><div class="lbl">Next Bill ID</div><div class="val">GG-<span id="nextBillId">1307</span></div></div>
+  </div>
+  <div class="card">
+    <h3>Bills History</h3>
+    <table>
+      <thead><tr><th>Bill</th><th>Date</th><th>Customer</th><th>Mode</th><th>₹</th></tr></thead>
+      <tbody id="billList"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 4. EXPENSES TAB -->
 <div id="expenses" class="tab">
   <div class="card">
     <h3>Add Daily Expense</h3>
-    <select id="expCat">
-      <option>Dairy</option>
-      <option>Vegetables</option>
-      <option>Gas Cylinder</option>
-      <option>Disposables</option>
-      <option>Grocery</option>
-      <option>Maintenance</option>
-      <option>Wastage</option>
-      <option>Other</option>
-    </select>
+    <div class="row">
+      <select id="expCat">
+        <option>Vegetables</option>
+        <option>Dairy</option>
+        <option>Grocery</option>
+        <option>Disposables</option>
+        <option>Maintenance</option>
+        <option>Wastage</option>
+        <option>Gas Cylinder</option>
+      </select>
+      <select id="expMode"><option>Cash</option><option>Online</option></select>
+    </div>
     <div class="row">
       <input type="number" id="expAmt" placeholder="Amount (₹)" />
-      <input type="text" id="expNote" placeholder="Note / Item" />
+      <input type="text" id="expNote" placeholder="Notes" />
     </div>
     <button class="btn" style="width:100%;" onclick="addExpense()">Save Expense</button>
   </div>
   <div class="card">
-    <h3>Recent Expenses</h3>
-    <table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th>₹</th></tr></thead><tbody id="expList"></tbody></table>
+    <h3>Expenses History</h3>
+    <table><thead><tr><th>Date</th><th>Category</th><th>Notes</th><th>₹</th></tr></thead><tbody id="expList"></tbody></table>
   </div>
 </div>
 
-<!-- 4. STAFF TAB -->
+<!-- 5. STAFF TAB -->
 <div id="staff" class="tab">
   <div class="card">
-    <h3>Staff Attendance & Fine</h3>
-    <div class="row">
-      <input type="text" id="staffName" placeholder="Staff Name" />
-      <select id="staffStatus">
-        <option>Present</option>
-        <option>Half Day</option>
-        <option>Absent</option>
-      </select>
-    </div>
-    <div class="row">
-      <input type="number" id="staffFine" placeholder="Fine (₹) if any" value="0" />
-      <button class="btn" onclick="markAttendance()">Mark</button>
-    </div>
+    <h3>Staff List</h3>
+    <table><thead><tr><th>Name</th><th>Role</th><th>Salary</th></tr></thead><tbody id="staffList"></tbody></table>
   </div>
   <div class="card">
-    <h3>Attendance Log</h3>
-    <table><thead><tr><th>Date</th><th>Name</th><th>Status</th><th>Fine</th></tr></thead><tbody id="staffList"></tbody></table>
-  </div>
-</div>
-
-<!-- 5. REPORTS TAB -->
-<div id="reports" class="tab">
-  <div class="stats">
-    <div class="stat-card"><div class="lbl">Today Sales</div><div class="val">₹<span id="repSales">0</span></div></div>
-    <div class="stat-card"><div class="lbl">Today Expenses</div><div class="val">₹<span id="repExp">0</span></div></div>
-    <div class="stat-card"><div class="lbl">Net Profit</div><div class="val">₹<span id="repProfit">0</span></div></div>
-    <div class="stat-card"><div class="lbl">Total Orders</div><div class="val"><span id="repOrders">0</span></div></div>
-  </div>
-  <div class="card">
-    <h3>Order History</h3>
-    <table><thead><tr><th>Time</th><th>Table</th><th>Mode</th><th>₹</th></tr></thead><tbody id="orderHistory"></tbody></table>
+    <h3>Production Log</h3>
+    <table><thead><tr><th>Date</th><th>Item</th><th>Qty</th></tr></thead><tbody id="prodList"></tbody></table>
   </div>
 </div>
 
 <!-- 6. MENU & SYNC TAB -->
-<div id="settings" class="tab">
+<div id="sync" class="tab">
   <div class="card">
-    <h3>Add New Menu Item</h3>
-    <div class="row">
-      <input type="text" id="newItemName" placeholder="Item Name" />
-      <input type="number" id="newItemPrice" placeholder="Price (₹)" />
-    </div>
-    <button class="btn" style="width:100%;" onclick="addMenuItem()">Add to Menu</button>
-  </div>
-  <div class="card">
-    <h3>Data Backup & Sync (Old ↔ New App)</h3>
+    <h3>Restore / Sync Backup (.json)</h3>
     <p style="font-size:13px; color:#475569; margin-bottom:10px;">
-      Data browser mein offline save hota hai. Dusre phone/laptop par shift karne ke liye Backup export/import karein:
+      Apni <strong>Gossip_Grub_Backup_2027-01-01.json</strong> file yahan Import karein—saara menu, bills, customers aur cashback ek click mein aa jayega.
     </p>
     <div class="row">
-      <button class="btn btn-dark" onclick="exportBackup()">Export Backup (.json)</button>
       <label class="btn btn-green" style="text-align:center;">
-        Import Backup
+        Import Backup (.json)
         <input type="file" accept=".json" onchange="importBackup(event)" style="display:none;" />
       </label>
+      <button class="btn btn-dark" onclick="exportBackup()">Export Backup (.json)</button>
     </div>
+  </div>
+  <div class="card">
+    <h3>Add Menu Item</h3>
+    <input type="text" id="mName" placeholder="Item Name" />
+    <div class="row">
+      <input type="text" id="mCat" placeholder="Category (e.g. Momos)" />
+      <input type="number" id="mPrice" placeholder="Price (₹)" />
+    </div>
+    <button class="btn" style="width:100%;" onclick="addMenuItem()">Add Item</button>
+  </div>
+</div>
+
+<!-- VARIANT MODAL -->
+<div class="modal-bg" id="varModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h3 id="varTitle">Select Variant</h3>
+    <div id="varOptions"></div>
+    <button class="btn btn-dark" style="width:100%; margin-top:6px;" onclick="closeModal()">Cancel</button>
   </div>
 </div>
 
 <script>
-  const defaultMenu = [
-    { name: "Veg Momos", price: 60 },
-    { name: "Gravy Momos", price: 90 },
-    { name: "Veg Noodles", price: 70 },
-    { name: "Spring Roll", price: 60 },
-    { name: "Gravy Spring Roll", price: 90 },
-    { name: "Cold Drink (S)", price: 10 },
-    { name: "Cold Drink (M)", price: 35 },
-    { name: "Cold Drink (L)", price: 125 },
-    { name: "Veg Burger", price: 50 },
-    { name: "Margherita Pizza", price: 149 }
-  ];
-
-  let db = JSON.parse(localStorage.getItem('gg_pos_db')) || {
-    menu: defaultMenu,
-    orders: [],
-    held: [],
-    expenses: [],
-    staff: []
+  const STORAGE_KEY = 'gossip_grub_pos_data_v1';
+  let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    menu: [], bills: [], customers: {}, expenses: [], staff: [], attendance: {}, production: [], billCounter: 1307
   };
 
   let cart = [];
+  let activeCat = 'All';
 
   function saveDB() {
-    localStorage.setItem('gg_pos_db', JSON.stringify(db));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     renderAll();
   }
 
@@ -222,20 +235,47 @@
   }
 
   function renderMenu() {
-    const grid = document.getElementById('menuGrid');
-    grid.innerHTML = db.menu.map((item, i) => `
-      <div class="item-btn" onclick="addToCart(${i})">
-        <div class="name">${item.name}</div>
-        <div class="price">₹${item.price}</div>
-      </div>
-    `).join('');
+    const cats = ['All', ...new Set(db.menu.map(m => m.category))];
+    document.getElementById('catBar').innerHTML = cats.map(c =>
+      `<button class="cat-btn ${c===activeCat?'active':''}" onclick="activeCat='${c}'; renderMenu();">${c}</button>`
+    ).join('');
+
+    const items = activeCat === 'All' ? db.menu : db.menu.filter(m => m.category === activeCat);
+    document.getElementById('menuGrid').innerHTML = items.length ? items.map(item => {
+      const minP = item.variants?.length ? Math.min(...item.variants.map(v => v.price)) : 0;
+      return `<div class="item-btn" onclick="openVariant('${item.id}')">
+        <div class="name">${item.emoji || '🍽️'} ${item.name}</div>
+        <div class="price">₹${minP}+</div>
+      </div>`;
+    }).join('') : '<p style="color:#64748b; font-size:13px;">Menu khali hai — <strong>Menu & Sync</strong> tab mein apni backup JSON import karein.</p>';
   }
 
-  function addToCart(index) {
-    const item = db.menu[index];
-    const existing = cart.find(c => c.name === item.name);
-    if (existing) existing.qty++;
-    else cart.push({ ...item, qty: 1 });
+  function openVariant(id) {
+    const item = db.menu.find(m => m.id === id);
+    if (!item) return;
+    if (!item.variants || item.variants.length === 1) {
+      const v = item.variants?.[0] || { label: 'Regular', price: 0 };
+      addToCart(item, v.label, v.price);
+      return;
+    }
+    document.getElementById('varTitle').innerText = `${item.emoji || ''} ${item.name}`;
+    document.getElementById('varOptions').innerHTML = item.variants.map(v =>
+      `<button class="opt-btn" onclick="addToCartById('${item.id}','${v.label.replace(/'/g,"\\'")}',${v.price}); closeModal();">${v.label} — ₹${v.price}</button>`
+    ).join('');
+    document.getElementById('varModal').style.display = 'flex';
+  }
+
+  function closeModal() { document.getElementById('varModal').style.display = 'none'; }
+
+  function addToCartById(id, label, price) {
+    const item = db.menu.find(m => m.id === id);
+    addToCart(item, label, price);
+  }
+
+  function addToCart(item, variantLabel, unitPrice) {
+    const ex = cart.find(c => c.menuId === item.id && c.variantLabel === variantLabel);
+    if (ex) ex.qty++;
+    else cart.push({ menuId: item.id, name: item.name, variantLabel, unitPrice, qty: 1 });
     renderCart();
   }
 
@@ -245,111 +285,135 @@
     renderCart();
   }
 
+  function lookupCustomer() {
+    const phone = document.getElementById('custPhone').value.replace(/\D/g, '');
+    const hint = document.getElementById('custHint');
+    if (db.customers[phone]) {
+      const c = db.customers[phone];
+      document.getElementById('custName').value = c.name || '';
+      hint.style.display = 'block';
+      hint.innerText = `Returning Customer • Cashback Balance: ₹${c.cashbackBalance} • Visits: ${c.totalVisits}`;
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+
   function renderCart() {
     const tbody = document.querySelector('#cartTable tbody');
-    let total = 0;
+    let subtotal = 0;
     tbody.innerHTML = cart.map((c, i) => {
-      const amt = c.price * c.qty;
-      total += amt;
+      const amt = c.unitPrice * c.qty;
+      subtotal += amt;
       return `<tr>
-        <td>${c.name}</td>
+        <td>${c.name}<br><small style="color:#64748b">${c.variantLabel}</small></td>
         <td><button class="btn btn-sm btn-dark" onclick="changeQty(${i},-1)">-</button> ${c.qty} <button class="btn btn-sm btn-dark" onclick="changeQty(${i},1)">+</button></td>
         <td>₹${amt}</td>
         <td><button class="btn btn-sm btn-red" onclick="changeQty(${i},-${c.qty})">×</button></td>
       </tr>`;
     }).join('');
+    const disc = +document.getElementById('discountAmt').value || 0;
+    const red = +document.getElementById('redeemAmt').value || 0;
+    const total = Math.max(0, subtotal - disc - red);
     document.getElementById('cartTotal').innerText = total;
-    document.getElementById('cashbackAmt').innerText = (total * 0.05).toFixed(0);
+    document.getElementById('cashbackEarn').innerText = Math.round(total * 0.05);
   }
 
-  function holdOrder() {
-    if (!cart.length) return alert('Cart is empty!');
-    db.held.push({
-      id: Date.now(),
-      table: document.getElementById('tableNo').value || 'Table',
-      phone: document.getElementById('custPhone').value,
-      cart: [...cart]
-    });
-    cart = [];
-    saveDB();
-    alert('Order held!');
-  }
+  function completeBill(paymentMode) {
+    if (!cart.length) return alert('Cart khali hai!');
+    const subtotal = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+    const discount = +document.getElementById('discountAmt').value || 0;
+    const loyaltyRedeemed = +document.getElementById('redeemAmt').value || 0;
+    const total = Math.max(0, subtotal - discount - loyaltyRedeemed);
+    const phone = document.getElementById('custPhone').value.replace(/\D/g, '');
+    const name = document.getElementById('custName').value.trim();
+    const today = new Date().toISOString().slice(0, 10);
 
-  function resumeOrder(idx) {
-    const h = db.held[idx];
-    cart = [...h.cart];
-    document.getElementById('tableNo').value = h.table;
-    document.getElementById('custPhone').value = h.phone || '';
-    db.held.splice(idx, 1);
-    saveDB();
-    showTab('pos', document.querySelector('nav button'));
-  }
+    const billId = `GG-${db.billCounter || (db.bills.length + 1002)}`;
+    db.billCounter = (db.billCounter || 1307) + 1;
 
-  function completeOrder(mode) {
-    if (!cart.length) return alert('Cart is empty!');
-    const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
-    db.orders.unshift({
-      date: new Date().toLocaleDateString(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      table: document.getElementById('tableNo').value,
-      phone: document.getElementById('custPhone').value,
-      mode,
-      total,
-      cashback: +(total * 0.05).toFixed(0),
+    db.bills.unshift({
+      id: billId, date: today,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).toLowerCase(),
+      timestamp: Date.now(),
+      customerName: name, customerPhone: phone,
+      orderType: document.getElementById('orderType').value,
+      tableOrToken: document.getElementById('tableOrToken').value,
+      paymentMode, subtotal, discount, loyaltyRedeemed, total,
       items: [...cart]
     });
+
+    if (phone.length >= 10) {
+      const earned = Math.round(total * 0.05);
+      const exp = new Date(Date.now() + 7*86400000).toISOString().slice(0, 10);
+      if (!db.customers[phone]) {
+        db.customers[phone] = { name, phone, cashbackBalance: earned, cashbackExpiry: exp, lastVisit: today, stamps: 1, totalSpent: total, totalVisits: 1 };
+      } else {
+        const c = db.customers[phone];
+        if (name) c.name = name;
+        c.cashbackBalance = Math.max(0, (c.cashbackBalance || 0) - loyaltyRedeemed) + earned;
+        c.cashbackExpiry = exp;
+        c.lastVisit = today;
+        c.stamps = (c.stamps || 0) + 1;
+        c.totalSpent = (c.totalSpent || 0) + total;
+        c.totalVisits = (c.totalVisits || 0) + 1;
+      }
+    }
+
     cart = [];
     document.getElementById('custPhone').value = '';
+    document.getElementById('custName').value = '';
+    document.getElementById('discountAmt').value = 0;
+    document.getElementById('redeemAmt').value = 0;
+    document.getElementById('custHint').style.display = 'none';
     saveDB();
-    alert(`Order saved! (${mode} ₹${total})`);
+    alert(`Bill ${billId} Saved! (₹${total} ${paymentMode})`);
   }
 
   function sendWhatsApp() {
-    if (!cart.length) return alert('Cart is empty!');
+    if (!cart.length) return alert('Cart khali hai!');
     const phone = document.getElementById('custPhone').value.replace(/\D/g, '');
-    if (phone.length < 10) return alert('Valid 10-digit phone number daalein.');
-    let total = 0;
-    let lines = cart.map(c => { total += c.price * c.qty; return `${c.name} x${c.qty} = ₹${c.price * c.qty}`; }).join('%0A');
-    const cb = (total * 0.05).toFixed(0);
-    const msg = `*Gossip & Grub Cafe*%0A${lines}%0A*Total: ₹${total}*%0A5% Cashback Earned: ₹${cb}%0AThank you for visiting!`;
+    if (phone.length < 10) return alert('10-digit phone number daalein.');
+    const subtotal = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+    const total = Math.max(0, subtotal - (+document.getElementById('discountAmt').value||0) - (+document.getElementById('redeemAmt').value||0));
+    const lines = cart.map(c => `${c.name} (${c.variantLabel}) x${c.qty} = ₹${c.unitPrice*c.qty}`).join('%0A');
+    const msg = `*Gossip & Grub Cafe*%0A${lines}%0A*Total: ₹${total}*%0A5% Cashback Earned: ₹${Math.round(total*0.05)}%0AThank you!`;
     window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank');
+  }
+
+  function renderCustomers() {
+    const q = (document.getElementById('custSearch').value || '').toLowerCase();
+    const list = Object.values(db.customers)
+      .filter(c => (c.name||'').toLowerCase().includes(q) || (c.phone||'').includes(q))
+      .sort((a,b) => (b.cashbackBalance||0) - (a.cashbackBalance||0));
+    document.getElementById('custList').innerHTML = list.map(c =>
+      `<tr><td><strong>${c.name||'Customer'}</strong><br><small>${c.phone}</small></td><td>${c.totalVisits}</td><td>₹${c.totalSpent}</td><td style="color:#16a34a;font-weight:700">₹${c.cashbackBalance}</td></tr>`
+    ).join('');
   }
 
   function addExpense() {
     const amt = +document.getElementById('expAmt').value;
     if (!amt) return alert('Amount daalein');
     db.expenses.unshift({
-      date: new Date().toLocaleDateString(),
-      cat: document.getElementById('expCat').value,
-      note: document.getElementById('expNote').value,
-      amt
+      id: `EXP-${Date.now()}`,
+      date: new Date().toISOString().slice(0, 10),
+      category: document.getElementById('expCat').value,
+      paymentMode: document.getElementById('expMode').value,
+      notes: document.getElementById('expNote').value,
+      amount: amt
     });
     document.getElementById('expAmt').value = '';
     document.getElementById('expNote').value = '';
     saveDB();
   }
 
-  function markAttendance() {
-    const name = document.getElementById('staffName').value.trim();
-    if (!name) return alert('Staff name daalein');
-    db.staff.unshift({
-      date: new Date().toLocaleDateString(),
-      name,
-      status: document.getElementById('staffStatus').value,
-      fine: +document.getElementById('staffFine').value || 0
-    });
-    document.getElementById('staffName').value = '';
-    document.getElementById('staffFine').value = '0';
-    saveDB();
-  }
-
   function addMenuItem() {
-    const name = document.getElementById('newItemName').value.trim();
-    const price = +document.getElementById('newItemPrice').value;
+    const name = document.getElementById('mName').value.trim();
+    const category = document.getElementById('mCat').value.trim() || 'Specials';
+    const price = +document.getElementById('mPrice').value;
     if (!name || !price) return alert('Name aur Price daalein');
-    db.menu.push({ name, price });
-    document.getElementById('newItemName').value = '';
-    document.getElementById('newItemPrice').value = '';
+    db.menu.push({ id: `d-${Date.now()}`, name, category, emoji: '🍽️', image: '', variants: [{ label: 'Regular', price }] });
+    document.getElementById('mName').value = '';
+    document.getElementById('mPrice').value = '';
     saveDB();
     alert('Item added!');
   }
@@ -358,7 +422,7 @@
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `gossip-grub-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.download = `Gossip_Grub_Backup_${new Date().toISOString().slice(0,10)}.json`;
     a.click();
   }
 
@@ -367,45 +431,4 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try {
-        db = JSON.parse(reader.result);
-        saveDB();
-        alert('Backup restored successfully!');
-      } catch {
-        alert('Invalid backup file!');
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  function renderAll() {
-    renderMenu();
-    renderCart();
-    document.getElementById('heldCount').innerText = db.held.length;
-    document.getElementById('heldList').innerHTML = db.held.length ? db.held.map((h, i) => `
-      <div class="row" style="padding:8px 0; border-bottom:1px solid #e2e8f0;">
-        <div><strong>${h.table}</strong> (${h.cart.length} items)</div>
-        <button class="btn btn-sm" onclick="resumeOrder(${i})">Open</button>
-      </div>
-    `).join('') : '<p style="color:#64748b;">No held orders.</p>';
-
-    document.getElementById('expList').innerHTML = db.expenses.map(e => `<tr><td>${e.date}</td><td>${e.cat}</td><td>${e.note}</td><td>₹${e.amt}</td></tr>`).join('');
-    document.getElementById('staffList').innerHTML = db.staff.map(s => `<tr><td>${s.date}</td><td>${s.name}</td><td>${s.status}</td><td>₹${s.fine}</td></tr>`).join('');
-    document.getElementById('orderHistory').innerHTML = db.orders.map(o => `<tr><td>${o.time}</td><td>${o.table}</td><td>${o.mode}</td><td>₹${o.total}</td></tr>`).join('');
-
-    const today = new Date().toLocaleDateString();
-    const todaySales = db.orders.filter(o => o.date === today).reduce((s, o) => s + o.total, 0);
-    const todayExp = db.expenses.filter(e => e.date === today).reduce((s, e) => s + e.amt, 0);
-    document.getElementById('repSales').innerText = todaySales;
-    document.getElementById('repExp').innerText = todayExp;
-    document.getElementById('repProfit').innerText = todaySales - todayExp;
-    document.getElementById('repOrders').innerText = db.orders.filter(o => o.date === today).length;
-  }
-
-  renderAll();
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js').catch(() => {});
-  }
-</script>
-</body>
-</html>
+    
